@@ -1,4 +1,4 @@
-"""A reward relic glows green whatever the network picks, except a bottle, Juzu, Tiny Chest, Omamori, or any relic
+"""A reward relic glows green whatever the network picks, except a bottle, Juzu, Tiny Chest, Omamori, Dead Branch, or any relic
 while the Sapphire key is offered: run with ``python -m pytest python/sts_bridge/tests/test_advisor_relic_take.py``."""
 
 from __future__ import annotations
@@ -25,7 +25,8 @@ def test_takes_a_never_worse_relic():
 
 
 def test_leaves_excluded_relics_to_the_network():
-    for name in ("Bottled Flame", "Bottled Lightning", "Bottled Tornado", "Juzu Bracelet", "Tiny Chest", "Omamori"):
+    for name in ("Bottled Flame", "Bottled Lightning", "Bottled Tornado", "Juzu Bracelet", "Tiny Chest", "Omamori",
+                 "Dead Branch"):
         assert relic_take("COMBAT_REWARD", CANDS, _gs(GOLD, _relic(name), CARD)) is None
 
 

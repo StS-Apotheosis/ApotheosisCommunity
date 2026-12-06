@@ -414,9 +414,10 @@ def grouped(top: int, inputs: dict, p: np.ndarray, min_p: float, max_marks: int)
 # that make sense but maybe not force bottle"; this advisor only, never the upstream mod): skipping a relic never
 # returns it to the pool, and these relics only add. Left to the network: a bottle (its pick is forced and can be a
 # misplay), Juzu Bracelet (loses ? fights), Tiny Chest (loses events), Omamori (can block a curse Darkstone or Du-Vu
-# Doll would pay for), and a chest relic while the Sapphire key is offered (the key-or-relic choice).
+# Doll would pay for), Dead Branch (its cards can fill the hand and block draws), and a chest relic while the Sapphire
+# key is offered (the key-or-relic choice).
 RELIC_TAKE_EXCLUDED = frozenset({"Bottled Flame", "Bottled Lightning", "Bottled Tornado", "Juzu Bracelet", "Tiny Chest",
-                                 "Omamori"})
+                                 "Omamori", "Dead Branch"})
 
 
 def relic_take(kind: str, cands, gs: dict, eng=None) -> int | None:
