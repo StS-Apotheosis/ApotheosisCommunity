@@ -410,6 +410,41 @@ def grouped(top: int, inputs: dict, p: np.ndarray, min_p: float, max_marks: int)
     return order
 
 
+# A relic on a reward screen is taken first, whatever the network picks (the user, 2026-12-06: "force all the ones
+# that make sense but maybe not force bottle"; this advisor only, never the upstream mod): skipping a relic never
+# returns it to the pool, and these relics only add. Left to the network: a bottle (its pick is forced and can be a
+# misplay), Juzu Bracelet (loses ? fights), Tiny Chest (loses events), Omamori (can block a curse Darkstone or Du-Vu
+# Doll would pay for), and a chest relic while the Sapphire key is offered (the key-or-relic choice).
+RELIC_TAKE_EXCLUDED = frozenset({"Bottled Flame", "Bottled Lightning", "Bottled Tornado", "Juzu Bracelet", "Tiny Chest",
+                                 "Omamori"})
+
+
+def relic_take(kind: str, cands, gs: dict, eng=None) -> int | None:
+    """The reward relic action to take first on a COMBAT_REWARD screen (above), or None."""
+    if kind != "COMBAT_REWARD" or gs.get("screen_type") != "COMBAT_REWARD":
+        return None
+    from .translate import Unsupported, to_command
+
+    rewards = (gs.get("screen_state") or {}).get("rewards") or []
+    if any(r.get("reward_type") == "SAPPHIRE_KEY" for r in rewards):
+        return None
+    for a, x in cands:
+        try:
+            cmd = to_command(x, kind, eng if not callable(eng) else None, gs)
+        except Unsupported:
+            continue
+        if not cmd or not cmd.startswith("choose "):
+            continue
+        k = int(cmd.split()[1])
+        item = rewards[k] if 0 <= k < len(rewards) else {}
+        if item.get("reward_type") == "RELIC":
+            relic = item.get("relic") or {}
+            name = relic.get("name") or relic.get("id")
+            if name and name not in RELIC_TAKE_EXCLUDED:
+                return int(a)
+    return None
+
+
 class Advisor:
     """The agent's side of the advisor's display (module docs). ``net``: the policy's numpy network (None: no
     recommendation, the mode line alone); ``take``: the bridge's free-kill take on the recommendation; ``win``: what
@@ -685,6 +720,8 @@ class Advisor:
 
             kill = kill_for(sh.env, obs, mask, top, self.net.logits)
             top = top if kill is None else int(kill)
+        relic = relic_take(kind, cands, gs, eng)
+        top = top if relic is None else relic
         inputs = dict(cands)
         order = grouped(top, inputs, p, float(self.style["min_p"]), int(self.style["max_marks"]))
         hand = (gs.get("combat_state") or {}).get("hand") or []
