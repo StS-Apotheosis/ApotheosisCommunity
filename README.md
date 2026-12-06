@@ -1,3 +1,10 @@
+# Apotheosis Community
+
+Note from the original author:
+
+This is a community-maintained fork of [Apotheosis](https://github.com/StS-Apotheosis/Apotheosis).
+It contains more features created by the community: it enjoys a faster development cycle for mod features, so you may find it more fun to use this fork versus the slower-moving "official" repo. Thanks! 
+
 # Apotheosis: A Superhuman Slay the Spire AI
 
 An engine that plays Slay the Spire at a superhuman level. Currently supports only Ironclad (other characters are under development).
