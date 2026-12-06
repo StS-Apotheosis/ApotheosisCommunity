@@ -77,6 +77,11 @@ packets, no rollouts (the HUD's free-kill detector neither). An older mod jar ju
 the agent never holds on the Act-3 map; an older jar, or ``--no-open-portal``, keeps the game's gate,
 and the agent holds until the clock passes it (`agent.hold_for_portal`).
 
+**Reward relics** (`sts_bridge.relic`; on unless ``--no-take-relics``, the network's policy only):
+on a combat reward screen a relic is taken first, bar bottles, Juzu Bracelet, Tiny Chest, Omamori,
+Dead Branch, Necronomicon, and any relic while the Sapphire key is offered (left to the network), in
+the simulator's prediction too.
+
 **Free kills** (`sts_bridge.take`; on unless ``--no-take-free-kills``, the network's policy only):
 where the network's action would draw the training's free-kill penalty (a card play outside a
 non-empty free-kill set and not exempt, or END TURN without its exemption; potions never), the
@@ -809,6 +814,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--take-free-kills", action=argparse.BooleanOptionalAction, default=True,
                     help="with --policy net: play a free kill where the network's action would draw the training's "
                          "free-kill penalty (sts_bridge.take); --no-take-free-kills: the network's own play")
+    ap.add_argument("--take-relics", action=argparse.BooleanOptionalAction, default=True,
+                    help="with --policy net: take a reward relic first, bar the excluded ones (sts_bridge.relic); "
+                         "--no-take-relics: the network's own play")
     ap.add_argument("--search", default=None, type=search_spec,
                     help="with --policy net: the play-time search (sts_bridge.search: the trainer's lookahead with the numpy "
                          "network on copies of the shadow's env): combat (the four in-combat decision kinds), all (every "
@@ -1025,6 +1033,8 @@ def main(argv: list[str] | None = None) -> int:
         job["rng_fix"] = True  # the game runs the RNG Fix mod and the shadow seeds as it does (agent.main)
     if args.policy == "net" and args.take_free_kills:
         job["take_free_kills"] = True  # sts_bridge.take; left out under --no-take-free-kills, the network alone
+    if args.policy == "net" and args.take_relics:
+        job["take_relics"] = True  # sts_bridge.relic; left out under --no-take-relics, the network alone
     if search is not None:
         job.update(search)  # sts_bridge.search: the kinds searched ("off" too) and the knobs given
     if args.predict is not None:

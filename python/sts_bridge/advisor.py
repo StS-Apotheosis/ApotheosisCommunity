@@ -74,6 +74,7 @@ import numpy as np
 
 from .hud import Sender, describe
 from .recover import decision_index
+from .relic import RELIC_TAKE_EXCLUDED
 
 # The bridge mod's version with the advisor (``selfsts.autoplay``, the hotkey, the marks).
 ADVISOR_MOD_VERSION = 13
@@ -410,18 +411,9 @@ def grouped(top: int, inputs: dict, p: np.ndarray, min_p: float, max_marks: int)
     return order
 
 
-# A relic on a reward screen is taken first, whatever the network picks (the user, 2026-12-06: "force all the ones
-# that make sense but maybe not force bottle"; this advisor only, never the upstream mod): skipping a relic never
-# returns it to the pool, and these relics only add. Left to the network: a bottle (its pick is forced and can be a
-# misplay), Juzu Bracelet (loses ? fights), Tiny Chest (loses events), Omamori (can block a curse Darkstone or Du-Vu
-# Doll would pay for), Dead Branch (its cards can fill the hand and block draws), Necronomicon (an unremovable curse), and a chest relic while the Sapphire
-# key is offered (the key-or-relic choice).
-RELIC_TAKE_EXCLUDED = frozenset({"Bottled Flame", "Bottled Lightning", "Bottled Tornado", "Juzu Bracelet", "Tiny Chest",
-                                 "Omamori", "Dead Branch", "Necronomicon"})
-
-
 def relic_take(kind: str, cands, gs: dict, eng=None) -> int | None:
-    """The reward relic action to take first on a COMBAT_REWARD screen (above), or None."""
+    """The reward relic action to take first on a COMBAT_REWARD screen, or None: the bridge's own rule
+    (`relic.RELIC_TAKE_EXCLUDED`), shown as the green glow."""
     if kind != "COMBAT_REWARD" or gs.get("screen_type") != "COMBAT_REWARD":
         return None
     from .translate import Unsupported, to_command
