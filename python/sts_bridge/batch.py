@@ -47,6 +47,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--take-free-kills", action=argparse.BooleanOptionalAction, default=True,
                     help="the bridge takes the free kills the network passes up (launch --take-free-kills; "
                          "--no-take-free-kills: off)")
+    ap.add_argument("--take-relics", action=argparse.BooleanOptionalAction, default=True,
+                    help="the bridge takes a reward relic first (launch --take-relics; --no-take-relics: off)")
     ap.add_argument("--search", default=None, type=launch.search_spec,
                     help="the play-time search (launch --search; default: the network's own trained setting)")
     ap.add_argument("--search-k", type=int, default=None, help="launch --search-k")
@@ -99,6 +101,7 @@ def main(argv: list[str] | None = None) -> int:
             *(["--hud"] if args.hud else ["--no-hud"]),
             "--w-model", args.w_model, "--no-advisor", "--predict-auto",  # (the prediction as ever: a batch's check)
             *([] if args.take_free_kills else ["--no-take-free-kills"]),
+            *([] if args.take_relics else ["--no-take-relics"]),
             *([] if args.open_portal else ["--no-open-portal"]),
             *({None: [], True: ["--match-solver"], False: ["--no-match-solver"]}[args.match_solver]),
             *search_args,

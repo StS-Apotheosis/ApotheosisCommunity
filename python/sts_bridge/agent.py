@@ -512,6 +512,7 @@ def run_shadow(job: dict, link: Link) -> dict:
 
     from .recover import decision_index
     from .shadow import Shadow, character_of, simulate, with_character
+    from .relic import RelicTaker
     from .take import Taker
 
     out = Path(job["out"])
@@ -520,6 +521,7 @@ def run_shadow(job: dict, link: Link) -> dict:
     full = stop == "none"
     final_act = bool(job.get("final_act", False))
     take = policy == "net" and bool(job.get("take_free_kills", False))
+    take_relics = policy == "net" and bool(job.get("take_relics", False))
     env_base = job.get("env_config")  # a replay job may carry the env config its actions were recorded under
     if policy == "net" and final_act:
         from .net import heart_run_refusal
@@ -601,7 +603,8 @@ def run_shadow(job: dict, link: Link) -> dict:
         if player is not None:
             ahead_choose = _search_player(job, net, search_kw, final_act, stop, env_base, link, prediction=True) or choose
         try:  # a failing prediction ends the run (as before the search): its workers and the run's stop first
-            ahead = Taker(ahead_choose, logits) if take else ahead_choose
+            ahead = RelicTaker(ahead_choose) if take_relics else ahead_choose
+            ahead = Taker(ahead, logits) if take else ahead
             predicted = simulate(job["seed_long"], job["ascension"], ahead, env_base=env_base, stop=stop,
                                  final_act=final_act, free_kill=False, match_solver=wmatch)
             if take:
@@ -623,6 +626,8 @@ def run_shadow(job: dict, link: Link) -> dict:
                                       if player is not None else "off unless asked for (launch --predict)"))
     if player is not None:
         choose = player
+    if take_relics:
+        choose = RelicTaker(choose)
     taker = Taker(choose, logits, log=link.log) if take else None
     hud_on = bool(job.get("hud_port"))
     # The shadow's env never runs the free-kill detector, whatever the checkpoint's config says: the

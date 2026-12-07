@@ -74,6 +74,7 @@ import numpy as np
 
 from .hud import Sender, describe
 from .recover import decision_index
+from .relic import RELIC_TAKE_EXCLUDED
 
 # The bridge mod's version with the advisor (``selfsts.autoplay``, the hotkey, the marks).
 ADVISOR_MOD_VERSION = 13
@@ -410,6 +411,33 @@ def grouped(top: int, inputs: dict, p: np.ndarray, min_p: float, max_marks: int)
     return order
 
 
+def relic_take(kind: str, cands, gs: dict, eng=None) -> int | None:
+    """The reward relic action to take first on a COMBAT_REWARD screen, or None: the bridge's own rule
+    (`relic.RELIC_TAKE_EXCLUDED`), shown as the green glow."""
+    if kind != "COMBAT_REWARD" or gs.get("screen_type") != "COMBAT_REWARD":
+        return None
+    from .translate import Unsupported, to_command
+
+    rewards = (gs.get("screen_state") or {}).get("rewards") or []
+    if any(r.get("reward_type") == "SAPPHIRE_KEY" for r in rewards):
+        return None
+    for a, x in cands:
+        try:
+            cmd = to_command(x, kind, eng if not callable(eng) else None, gs)
+        except Unsupported:
+            continue
+        if not cmd or not cmd.startswith("choose "):
+            continue
+        k = int(cmd.split()[1])
+        item = rewards[k] if 0 <= k < len(rewards) else {}
+        if item.get("reward_type") == "RELIC":
+            relic = item.get("relic") or {}
+            name = relic.get("name") or relic.get("id")
+            if name and name not in RELIC_TAKE_EXCLUDED:
+                return int(a)
+    return None
+
+
 class Advisor:
     """The agent's side of the advisor's display (module docs). ``net``: the policy's numpy network (None: no
     recommendation, the mode line alone); ``take``: the bridge's free-kill take on the recommendation; ``win``: what
@@ -685,6 +713,8 @@ class Advisor:
 
             kill = kill_for(sh.env, obs, mask, top, self.net.logits)
             top = top if kill is None else int(kill)
+        relic = relic_take(kind, cands, gs, eng)
+        top = top if relic is None else relic
         inputs = dict(cands)
         order = grouped(top, inputs, p, float(self.style["min_p"]), int(self.style["max_marks"]))
         hand = (gs.get("combat_state") or {}).get("hand") or []
