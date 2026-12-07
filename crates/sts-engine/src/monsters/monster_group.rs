@@ -19,8 +19,10 @@ pub fn show_intent(g: &mut Game) {
     }
 }
 
-/// `init()` (:53-57).
+/// `init()` (:53-57). Under Runic Dome the determinizer tracks this combat's rolls from here
+/// ([`crate::determinize::DomeRolls`]).
 pub fn init(g: &mut Game) {
+    crate::determinize::track_dome_combat(g);
     let mut mi = 0;
     while let Some(m) = g.mons.ref_at(mi) {
         let cme_len = g.mons.list.len();

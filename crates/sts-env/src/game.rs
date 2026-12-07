@@ -303,8 +303,8 @@ pub trait EnvGame: Send + Sized + 'static {
 
     /// Resamples the hidden state from `seed` (DESIGN §14's determinization): the draw order the
     /// player has not seen, the RNG streams; nothing public moves, so the mask and the
-    /// observation stay. `Err` when the state cannot be determinized faithfully (the real game
-    /// under Runic Dome) or the game has no notion of it.
+    /// observation stay. `Err` when the state cannot be determinized faithfully (a Runic Dome
+    /// combat whose hidden rolls were not recorded) or the game has no notion of it.
     fn determinize(&mut self, seed: u64) -> Result<(), String> {
         let _ = seed;
         Err(format!("{} has no determinization", Self::NAME))

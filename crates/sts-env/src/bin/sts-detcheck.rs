@@ -21,8 +21,8 @@
 //! when a root fails the validator, a line errs, or a line stops on content in Act 1 under a mask
 //! (`UNIMPLEMENTED`: Act 1 is exact-content clean, and a masked run never reaches unported
 //! content in it; a later act's stop, where a run meets content not ported yet or an act the mask
-//! closes, is counted apart). A root the determinizer refuses (Runic Dome in combat) is counted
-//! and skipped. The roots are counted by act (Acts 2-3: a run's later acts, the City's and the
+//! closes, is counted apart). A root the determinizer refuses (a Runic Dome combat it did not see
+//! start) is counted and skipped. The roots are counted by act (Acts 2-3: a run's later acts, the City's and the
 //! Beyond's lists and boss list regenerated). `--immortal` refills the episode's HP
 //! to a 300 maximum before
 //! every action (the lines are not refilled), so the random policy reaches the boss and its
@@ -596,7 +596,7 @@ fn run(args: &[String]) -> Result<bool, String> {
     let errors = errors.into_inner().unwrap_or_else(|e| e.into_inner());
     println!(
         "{} roots from {} episodes ({} empty, {} trial seeds skipped) in {secs:.1} s; {} roots refused \
-         (Runic Dome in combat)",
+         (a Runic Dome combat not seen to start)",
         total.roots,
         total.episodes,
         total.empty,

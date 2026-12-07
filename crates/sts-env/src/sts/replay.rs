@@ -49,7 +49,8 @@
 //!
 //! Malformed JSON, an unknown op, a missing or ill-typed key, an unknown id, an edit's refusal
 //! ([`super::edit::EditError`]), an op after the end, a panic in an op, and the determinizer's
-//! refusal (Runic Dome in combat) or panic fail the game with [`ReplayStatus::EditFailed`], `t`
+//! refusal (a Runic Dome combat whose hidden rolls were not
+//! recorded) or panic fail the game with [`ReplayStatus::EditFailed`], `t`
 //! the op's index (0 for text that is not a JSON list; the determinization counts as op
 //! `ops.len()`). `set_next_monsters` edits the hidden monster list, which a determinization
 //! regenerates: it holds in a world without `det_seed` only.

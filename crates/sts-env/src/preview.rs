@@ -65,7 +65,7 @@
 //! and no card, power, block or intent token (its card table holds the master deck, its
 //! monster table is empty). A child still at a selection screen (the orchestrator's ply cap)
 //! contributes as a combat child without card tokens (its card table holds the screen's rows).
-//! INTENT and INCOMING_NET are absent under Runic Dome (the pool refuses such roots anyway). The
+//! INTENT and INCOMING_NET are absent under Runic Dome (the intents are hidden). The
 //! hits that produced an HP change come from the engine's hit counters, so a hit fully absorbed
 //! by block is not a hit. A monster's POWER token reads the first instance of a power with
 //! several (The Bomb); a flag power's amount is the table's (−1), not 1.

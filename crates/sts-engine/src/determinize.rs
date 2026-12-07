@@ -79,9 +79,9 @@
 //! and uncommon, Mind Bloom's rare, Mysterious Sphere's screenless rare; J:events/exordium/
 //! DeadAdventurer.java:134-136, city/Colosseum.java:60-62, beyond/MindBloom.java:70,
 //! beyond/MysteriousSphere.java:64-69): a root inside such a fight keeps the true amounts and
-//! relics (a line that wins it sees them); under Runic Dome the monsters'
-//! already rolled moves are hidden (the observation shows no intent) and stay as rolled too, so
-//! the search pool refuses Runic Dome roots in combat until the moves are re-rolled. Act 1's
+//! relics (a line that wins it sees them). Under Runic Dome a hidden move is re-rolled
+//! from its pre-roll snapshot on the determinized AiRng (see [`DomeRoll`]), reading the other
+//! monsters and the player as they are now, not as they were at the roll. Act 1's
 //! `bossList` past the public boss is rebuilt without its record (dead state there; a boss
 //! start's inserted head is not put back). A boss chest's three relics are left (public once its
 //! screen opened; the env opens it before any decision).
@@ -92,7 +92,8 @@ use crate::content::{self, ActMonsterLists};
 use crate::dungeons::{abstract_dungeon, the_ending};
 use crate::events;
 use crate::game::{ListRecord, Stop};
-use crate::generated::enums::RelicTier;
+use crate::generated::enums::{Intent, RelicTier, RoomPhase};
+use crate::monsters::{EnemyMoveInfo, MonRef, Monster, MonsterAi};
 use crate::generated::ids::{EncounterId, RelicId};
 use crate::generated::lists::Weighted;
 use crate::generated::relics::RelicLibrary;
@@ -174,16 +175,252 @@ const PER_FLOOR: [Stream; 5] = [
 /// positions (none under Frozen Eye, which shows the whole pile); then [`determinize_run`].
 /// Nothing public moves: the known draw positions keep their cards, and every other pile, the
 /// player, the monsters, the queues, the screens and the tracker are untouched.
-pub fn determinize(g: &mut Game, seed: u64) {
+///
+/// In combat under Runic Dome the monsters' hidden rolls are rolled again on the determinized
+/// `aiRng` ([`DomeRolls`]). `Err`, with `g` untouched, when they cannot be: a combat whose rolls
+/// were not recorded (a state loaded mid-combat), or a monster whose AI state moved since its
+/// roll in a way the new roll would move differently.
+pub fn determinize(g: &mut Game, seed: u64) -> Result<(), String> {
     debug_assert!(
         g.know.draw.check(&g.player.draw).is_ok(),
         "the tracker disagrees with the draw pile: {:?}",
         g.know.draw.check(&g.player.draw)
     );
+    let dome = if g.room.phase == RoomPhase::Combat && has_relic(g, RelicId::RunicDome) {
+        Some(reroll_dome(g, seed)?)
+    } else {
+        None
+    };
     if !has_relic(g, RelicId::FrozenEye) {
         permute_unknown(g, seed);
     }
     determinize_run(g, seed);
+    if let Some(d) = dome {
+        apply_dome(g, seed, d);
+    }
+    Ok(())
+}
+
+/// One monster's roll under Runic Dome (`rollMove`, J:monsters/AbstractMonster.java:483-485),
+/// hidden because the relic hides every intent: what the determinizer needs to roll it again.
+#[derive(Debug, PartialEq)]
+pub struct DomeRoll {
+    pub m: MonRef,
+    /// The combat (`MonsterGroup::combat_epoch`) the roll belongs to.
+    pub epoch: u32,
+    /// `aiRng`'s counter before the roll's draw and after its `getMove`.
+    pub ai_start: i32,
+    pub ai_end: i32,
+    /// The monster object before the roll: `getMove` reads its HP, powers, history and fields.
+    pub pre: Monster,
+    /// What the roll left (any later `setMove` drops the record, so the move and history stay).
+    pub post_move: Option<EnemyMoveInfo>,
+    pub post_history: Vec<i8>,
+    pub post_ai: MonsterAi,
+    /// A `createIntent` ran after the roll (the turn start's `showIntent`).
+    pub shown: bool,
+}
+
+crate::clone_fields!(DomeRoll {
+    m,
+    epoch,
+    ai_start,
+    ai_end,
+    pre,
+    post_move,
+    post_history,
+    post_ai,
+    shown,
+});
+
+/// Not Java: the rolls Runic Dome hides, by monster (the latest roll of each, while no later
+/// `setMove` made its move public), and the combat whose rolls are all recorded (from
+/// `MonsterGroup.init`; `None` for a state loaded mid-combat, which the determinizer refuses).
+#[derive(Debug, Default, PartialEq)]
+pub struct DomeRolls {
+    pub epoch: Option<u32>,
+    pub rolls: Vec<DomeRoll>,
+}
+
+crate::clone_fields!(DomeRolls { epoch, rolls });
+
+/// `MonsterGroup.init` under Runic Dome: this combat's rolls are recorded from here.
+pub fn track_dome_combat(g: &mut Game) {
+    if has_relic(g, RelicId::RunicDome) {
+        let e = g.mons.combat_epoch;
+        g.det.dome.epoch = Some(e);
+        g.det.dome.rolls.retain(|r| r.epoch == e);
+    }
+}
+
+/// Before a roll's draw: under Runic Dome, `aiRng`'s counter and the monster as it is.
+pub fn dome_pre_roll(g: &Game, m: MonRef) -> Option<(i32, Monster)> {
+    has_relic(g, RelicId::RunicDome)
+        .then(|| (g.rng.get(Stream::AiRng).counter, g.mons.get(m).clone()))
+}
+
+/// After a roll's `getMove`: the roll's record replaces the monster's last one.
+pub fn note_dome_roll(g: &mut Game, m: MonRef, (ai_start, pre): (i32, Monster)) {
+    let epoch = g.mons.combat_epoch;
+    let mo = g.mons.get(m);
+    let roll = DomeRoll {
+        m,
+        epoch,
+        ai_start,
+        ai_end: g.rng.get(Stream::AiRng).counter,
+        pre,
+        post_move: mo.move_,
+        post_history: mo.move_history.clone(),
+        post_ai: mo.ai.clone(),
+        shown: false,
+    };
+    g.det.dome.rolls.retain(|r| r.m != m && r.epoch == epoch);
+    g.det.dome.rolls.push(roll);
+}
+
+/// One roll drawn again: the move, the history, the AI state (`None`: kept as it is) and the
+/// intent fields when no `createIntent` showed the move yet.
+struct Reroll {
+    i: usize,
+    move_: Option<EnemyMoveInfo>,
+    history: Vec<i8>,
+    ai: Option<MonsterAi>,
+    intent: Option<(i8, Intent, i32, i32, i32, bool)>,
+    draws: i32,
+}
+
+/// The re-rolls and the shift of `aiRng`'s counter they leave.
+struct DomeDraw {
+    rerolls: Vec<Reroll>,
+    shift: i32,
+}
+
+fn monster_mut(g: &mut Game, m: MonRef) -> Option<&mut Monster> {
+    let Game { mons, .. } = g;
+    match mons.list.iter().position(|x| x.r == m) {
+        Some(i) => Some(&mut mons.list[i]),
+        None => mons.pending.iter_mut().find(|x| x.r == m),
+    }
+}
+
+/// Every recorded roll of a living monster drawn again, in the true rolls' order, on `aiRng` as
+/// `determinize_run` will rebuild it from `seed` (each roll at its own position, moved by the
+/// earlier re-rolls' extra or fewer draws), with the monster as it was at its roll. Read-only on
+/// `g`: everything a `getMove` writes is put back.
+fn reroll_dome(g: &mut Game, seed: u64) -> Result<DomeDraw, String> {
+    let epoch = g.mons.combat_epoch;
+    if g.det.dome.epoch != Some(epoch) {
+        return Err("Runic Dome hides the monsters' rolled moves and this combat's rolls were not \
+                    recorded (a state loaded mid-combat): no search from this state"
+            .into());
+    }
+    let base = crate::rng::fix::base(run_seed(seed), Stream::AiRng, g.floor_num);
+    let true_ai = *g.rng.get(Stream::AiRng);
+    let marks = g.world;
+    let actions = g.am.actions.clone();
+    let mut rolls = std::mem::take(&mut g.det.dome.rolls);
+    rolls.sort_by_key(|r| r.ai_start);
+    let mut out = DomeDraw {
+        rerolls: Vec::with_capacity(rolls.len()),
+        shift: 0,
+    };
+    let mut err = None;
+    for (i, r) in rolls.iter().enumerate() {
+        let Some(cur) = monster_mut(g, r.m) else {
+            continue;
+        };
+        if r.epoch != epoch || cur.c.is_dead || cur.c.is_dying || cur.escaped {
+            continue;
+        }
+        if cur.move_ != r.post_move || cur.move_history != r.post_history {
+            err = Some(format!("Runic Dome: {:?}'s move changed since its recorded roll", cur.id));
+            break;
+        }
+        let saved = std::mem::replace(cur, r.pre.clone());
+        let start = r.ai_start + out.shift;
+        *g.rng.get_mut(Stream::AiRng) = StsRandom::with_counter(base, start);
+        let num = rng!(g, AiRng.random(99), site!("AbstractMonster#rollMove"));
+        crate::monsters::get_move(g, r.m, num);
+        let draws = g.rng.get(Stream::AiRng).counter - start;
+        out.shift += draws - (r.ai_end - r.ai_start);
+        let slot = monster_mut(g, r.m).expect("the re-rolled monster is still in the group");
+        let new = std::mem::replace(slot, saved);
+        let ai = if slot.ai == r.post_ai {
+            Some(new.ai)
+        } else if new.ai == r.post_ai {
+            None
+        } else {
+            err = Some(format!(
+                "Runic Dome: {:?}'s AI state moved since its hidden roll, which the re-roll \
+                 moves differently: no search from this state",
+                slot.id
+            ));
+            break;
+        };
+        out.rerolls.push(Reroll {
+            i,
+            move_: new.move_,
+            history: new.move_history,
+            ai,
+            intent: (!r.shown).then_some((
+                new.next_move,
+                new.intent,
+                new.intent_dmg,
+                new.intent_base_dmg,
+                new.intent_multi_amt,
+                new.is_multi_dmg,
+            )),
+            draws,
+        });
+    }
+    *g.rng.get_mut(Stream::AiRng) = true_ai;
+    g.world = marks;
+    g.am.actions = actions;
+    g.det.dome.rolls = rolls;
+    match err {
+        Some(e) => Err(e),
+        None => Ok(out),
+    }
+}
+
+/// The re-rolls written over the determinized game, their records updated to this world's roll
+/// (so a determinization of it re-rolls from the same records), and `aiRng` moved past the
+/// re-rolls' extra draws.
+fn apply_dome(g: &mut Game, seed: u64, d: DomeDraw) {
+    let marks = g.world;
+    for x in d.rerolls {
+        let m = g.det.dome.rolls[x.i].m;
+        let mo = monster_mut(g, m).expect("the re-rolled monster is still in the group");
+        mo.move_ = x.move_;
+        mo.move_history.clone_from(&x.history);
+        if let Some(ai) = &x.ai {
+            mo.ai.clone_from(ai);
+        }
+        match x.intent {
+            Some((next_move, intent, dmg, base, multi, is_multi)) => {
+                mo.next_move = next_move;
+                mo.intent = intent;
+                mo.intent_dmg = dmg;
+                mo.intent_base_dmg = base;
+                mo.intent_multi_amt = multi;
+                mo.is_multi_dmg = is_multi;
+            }
+            None => crate::monsters::abstract_monster::create_intent(g, m),
+        }
+        let r = &mut g.det.dome.rolls[x.i];
+        r.ai_end = r.ai_start + x.draws;
+        r.post_move = x.move_;
+        r.post_history = x.history;
+        if let Some(ai) = x.ai {
+            r.post_ai = ai;
+        }
+    }
+    if d.shift > 0 {
+        let base = crate::rng::fix::base(run_seed(seed), Stream::AiRng, g.floor_num);
+        let c = g.rng.get(Stream::AiRng).counter;
+        *g.rng.get_mut(Stream::AiRng) = StsRandom::with_counter(base, c + d.shift);
+    }
+    g.world = marks;
 }
 
 /// The run-level determinizer (module docs): `Game::seed` and every stream as `loadSeeds` with
@@ -1204,5 +1441,186 @@ fn validate_run(g: &Game, v: &mut Vec<String>) {
         && n != StsRandom::with_counter(crate::rng::fix::neow_base(g.seed), n.counter)
     {
         v.push("neowRng is not new Random(seed) at its counter".into());
+    }
+}
+
+#[cfg(test)]
+mod dome_tests {
+    //! Runic Dome re-rolls (J:monsters/AbstractMonster.java:483-485 `rollMove`, J:relics/
+    //! RunicDome.java: the relic hides intents, not moves).
+
+    use super::*;
+    use crate::input::{Input, apply_input};
+    use crate::settle::run_until_decision;
+    use crate::spec::{CombatSpec, RelicEntry, SpecRoom, start_combat};
+    use crate::trace::TraceOpts;
+    use std::collections::BTreeSet;
+
+    const ENCOUNTERS: [(EncounterId, i32, i32); 12] = [
+        (EncounterId::JawWorm, 1, 2),
+        (EncounterId::Cultist, 1, 2),
+        (EncounterId::Looter, 1, 4),
+        (EncounterId::Sentries3, 1, 8),
+        (EncounterId::GremlinNob, 1, 8),
+        (EncounterId::Hexaghost, 1, 16),
+        (EncounterId::SlimeBoss, 1, 16),
+        (EncounterId::TheGuardian, 1, 16),
+        (EncounterId::GremlinLeader, 2, 25),
+        (EncounterId::Champ, 2, 33),
+        (EncounterId::Reptomancer, 3, 42),
+        (EncounterId::TimeEater, 3, 50),
+    ];
+
+    /// A started fight with `turns` turns ended (the player never plays a card).
+    fn game(seed: i64, enc: EncounterId, act: i32, floor: i32, dome: bool, turns: u32) -> Game {
+        let mut s = CombatSpec::ironclad_starter(seed, enc);
+        s.act = act;
+        s.floor = floor;
+        s.room = SpecRoom::of_encounter(enc);
+        s.hp = 999;
+        s.max_hp = 999;
+        if dome {
+            s.relics.push(RelicEntry {
+                id: RelicId::RunicDome,
+                counter: None,
+                used_up: None,
+                grayscale: None,
+                card: None,
+            });
+        }
+        let mut g = start_combat(&s, TraceOpts::NONE).unwrap();
+        run_until_decision(&mut g);
+        for _ in 0..turns {
+            apply_input(&mut g, Input::End).unwrap();
+            run_until_decision(&mut g);
+        }
+        assert_eq!(g.room.phase, RoomPhase::Combat, "{enc:?} still in combat");
+        g
+    }
+
+    fn living(g: &Game) -> Vec<MonRef> {
+        g.mons
+            .list
+            .iter()
+            .filter(|m| !m.c.is_dead && !m.c.is_dying && !m.escaped)
+            .map(|m| m.r)
+            .collect()
+    }
+
+    /// Every move `getMove` can roll from the monster's pre-roll state: each roll number on
+    /// many `aiRng` positions.
+    fn legal_moves(g: &Game, r: &DomeRoll) -> BTreeSet<i8> {
+        let mut out = BTreeSet::new();
+        for k in 0..8 {
+            for num in 0..100 {
+                let mut h = g.clone();
+                *monster_mut(&mut h, r.m).unwrap() = r.pre.clone();
+                *h.rng.get_mut(Stream::AiRng) = StsRandom::new(k * 7919 + 1);
+                crate::monsters::get_move(&mut h, r.m, num);
+                out.insert(h.mons.get(r.m).move_.map_or(-1, |x| x.next_move));
+            }
+        }
+        out
+    }
+
+    fn rolled(g: &Game, m: MonRef) -> i8 {
+        g.mons.get(m).move_.map_or(-1, |x| x.next_move)
+    }
+
+    #[test]
+    fn rerolled_moves_are_legal_for_each_monster_history() {
+        let mut checked = 0;
+        for (enc, act, floor) in ENCOUNTERS {
+            for turns in 0..3 {
+                let g = game(11, enc, act, floor, true, turns);
+                let legal: Vec<(MonRef, BTreeSet<i8>, Vec<i8>)> = g
+                    .det
+                    .dome
+                    .rolls
+                    .iter()
+                    .filter(|r| living(&g).contains(&r.m))
+                    .map(|r| (r.m, legal_moves(&g, r), r.pre.move_history.clone()))
+                    .collect();
+                for w in 0..40u64 {
+                    let mut d = g.clone();
+                    determinize(&mut d, w).unwrap();
+                    assert!(validate(&d).is_empty(), "{enc:?}: {:?}", validate(&d));
+                    for (m, set, hist) in &legal {
+                        let mo = d.mons.get(*m);
+                        assert!(
+                            set.contains(&rolled(&d, *m)),
+                            "{enc:?} turn {turns} world {w}: {:?} rolled {} outside {set:?}",
+                            mo.id,
+                            rolled(&d, *m)
+                        );
+                        assert_eq!(&mo.move_history[..hist.len()], &hist[..], "{enc:?}");
+                        assert_eq!(mo.move_history.last(), Some(&rolled(&d, *m)), "{enc:?}");
+                        assert_eq!(mo.next_move, rolled(&d, *m), "{enc:?}: intent shows the roll");
+                        checked += 1;
+                    }
+                    // The determinized world plays on.
+                    apply_input(&mut d, Input::End).unwrap();
+                    run_until_decision(&mut d);
+                }
+            }
+        }
+        assert!(checked > 1000, "{checked} re-rolls checked");
+    }
+
+    #[test]
+    fn rerolled_moves_are_not_the_true_hidden_move() {
+        for (enc, act, floor) in ENCOUNTERS {
+            let g = game(23, enc, act, floor, true, 1);
+            let ms = living(&g);
+            let truth: Vec<i8> = ms.iter().map(|m| rolled(&g, *m)).collect();
+            let mut differs = false;
+            let mut seen = BTreeSet::new();
+            for w in 0..200u64 {
+                let mut d = g.clone();
+                determinize(&mut d, w).unwrap();
+                let got: Vec<i8> = ms.iter().map(|m| rolled(&d, *m)).collect();
+                differs |= got != truth;
+                seen.insert(got);
+            }
+            // A fight whose every hidden roll has one legal move keeps it; any other must leave
+            // the truth in some world.
+            let any_choice = g
+                .det
+                .dome
+                .rolls
+                .iter()
+                .filter(|r| ms.contains(&r.m))
+                .any(|r| legal_moves(&g, r).len() > 1);
+            assert_eq!(differs, any_choice, "{enc:?}: worlds {seen:?}, truth {truth:?}");
+        }
+    }
+
+    #[test]
+    fn determinization_is_a_function_of_the_seed() {
+        let g = game(5, EncounterId::JawWorm, 1, 2, true, 2);
+        let (mut a, mut b) = (g.clone(), g.clone());
+        determinize(&mut a, 77).unwrap();
+        determinize(&mut b, 77).unwrap();
+        let m = living(&g)[0];
+        assert_eq!(rolled(&a, m), rolled(&b, m));
+        assert_eq!(a.rng.get(Stream::AiRng), b.rng.get(Stream::AiRng));
+        // A second determinization re-rolls from the same snapshot.
+        determinize(&mut a, 77).unwrap();
+        assert_eq!(a.mons.get(m).move_history, b.mons.get(m).move_history);
+    }
+
+    #[test]
+    fn unrecorded_dome_combat_refuses_and_leaves_the_game() {
+        let mut g = game(5, EncounterId::JawWorm, 1, 2, true, 1);
+        g.det.dome.epoch = None;
+        let before = format!("{g:?}");
+        assert!(determinize(&mut g, 3).is_err());
+        assert_eq!(format!("{g:?}"), before);
+    }
+
+    #[test]
+    fn without_dome_nothing_is_recorded() {
+        let g = game(5, EncounterId::JawWorm, 1, 2, false, 2);
+        assert_eq!(g.det.dome, DomeRolls::default());
     }
 }

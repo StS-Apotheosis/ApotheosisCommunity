@@ -479,7 +479,7 @@ impl BossRecord {
 /// docs/research/2026-10-04-stage3-design.md §4 item 2), like [`Tally`] and [`crate::know`]:
 /// game logic never reads them, they are never dumped or compared, and `clone_from` copies them
 /// with the episode.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq)]
 pub struct DetRecords {
     /// `monsterList`'s record.
     pub monster: ListRecord,
@@ -498,6 +498,9 @@ pub struct DetRecords {
     /// the determinized world, so a second determinization keeps it in the pool set as the
     /// first did; the determinizer makes room for them first, so a warm call does not allocate).
     pub recording: bool,
+    /// The monsters' hidden rolls under Runic Dome, re-rolled by the determinizer
+    /// ([`crate::determinize::DomeRolls`]); empty without the relic.
+    pub dome: crate::determinize::DomeRolls,
 }
 
 crate::clone_fields!(DetRecords {
@@ -506,6 +509,7 @@ crate::clone_fields!(DetRecords {
     boss,
     rejected,
     recording,
+    dome,
 });
 
 impl Default for DetRecords {
@@ -516,6 +520,7 @@ impl Default for DetRecords {
             boss: BossRecord::default(),
             rejected: Vec::new(),
             recording: true,
+            dome: crate::determinize::DomeRolls::default(),
         }
     }
 }
