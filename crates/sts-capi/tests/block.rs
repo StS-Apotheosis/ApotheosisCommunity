@@ -578,3 +578,111 @@ fn the_header_declares_every_exported_function() {
     }
     assert!(found >= 10, "only {found} exported functions found");
 }
+
+/// The reference episode of a walk: the same run, stepped by `act`, whose state is written at
+/// every decision and filled into a block through the canonical state ([`fill`]).
+fn reference(seed: i64) -> sts_engine::episode::Episode {
+    let run = sts_engine::export_line::RunStart {
+        seed,
+        ascension: 20,
+        survival: false,
+        final_act: true,
+        class: sts_env::sts::parse_character("ironclad").unwrap(),
+    };
+    let mask = sts_env::sts::StsConfig::parse_content("masked:implemented").unwrap();
+    sts_engine::episode::Episode::run_start(
+        &run,
+        mask.as_deref(),
+        sts_engine::game::Stop::Never,
+        sts_engine::trace::TraceOpts::NONE,
+    )
+    .unwrap()
+}
+
+/// The handle's block (filled from the game, its state never written) is the reference's block
+/// (filled from the canonical state), byte for byte.
+fn same_block(w: &Walk, r: &sts_engine::episode::Episode, at: &str) {
+    let mut direct = new_block();
+    let (out, cap) = as_bytes(&mut direct);
+    assert_eq!(
+        unsafe { sts_episode_fill(w.ep, out, cap) },
+        cap as i64,
+        "{at}: {}",
+        last_error()
+    );
+    let mut canonical = new_block();
+    fill(r.last(), &mut canonical).unwrap_or_else(|e| panic!("{at}: {e}"));
+    let (a, n) = as_bytes(&mut direct);
+    let (b, _) = as_bytes(&mut canonical);
+    let (a, b) = unsafe {
+        (
+            std::slice::from_raw_parts(a, n),
+            std::slice::from_raw_parts(b, n),
+        )
+    };
+    if a != b {
+        let i = a.iter().zip(b).position(|(x, y)| x != y).unwrap();
+        panic!("{at}: the blocks differ first at byte {i}");
+    }
+}
+
+/// Along the six walks and the five recorded runs, a handle that never writes its state (`act`
+/// fills the block from the game) gives the block the canonical path gives, byte for byte.
+#[test]
+fn the_block_from_the_game_is_the_block_from_the_canonical_state() {
+    let mut steps = 0;
+    for seed in 1..=6 {
+        let mut w = Walk::new(seed);
+        let mut r = reference(seed);
+        same_block(&w, &r, &format!("seed {seed} start"));
+        for step in 0..1500 {
+            let Some(input) = w.pick() else { break };
+            let n = unsafe {
+                sts_episode_act(w.ep, input.as_ptr(), input.len(), std::ptr::null_mut(), 0)
+            };
+            assert_eq!(n, 0, "{}", last_error());
+            r.act(&input).unwrap();
+            same_block(&w, &r, &format!("seed {seed} step {step} {input}"));
+            steps += 1;
+        }
+    }
+    let text = include_str!("data/runs.txt");
+    let mut cur: Option<(Walk, sts_engine::episode::Episode)> = None;
+    let mut recorded = 0;
+    for line in text.lines() {
+        if let Some(seed) = line.strip_prefix("seed ") {
+            let seed: i64 = seed.parse().unwrap();
+            cur = Some((Walk::new(seed), reference(seed)));
+            continue;
+        }
+        let (w, r) = cur.as_mut().expect("a seed line first");
+        let n =
+            unsafe { sts_episode_act(w.ep, line.as_ptr(), line.len(), std::ptr::null_mut(), 0) };
+        assert_eq!(n, 0, "{}", last_error());
+        r.act(line).unwrap();
+        same_block(w, r, &format!("recorded step {recorded} {line}"));
+        recorded += 1;
+    }
+    assert_eq!(recorded, 6459);
+    assert!(steps >= 500, "{steps} walk steps");
+}
+
+/// After `act` the state is written on first read, and is the state `act` with the state
+/// written gives, hash included.
+#[test]
+fn the_state_written_late_is_the_state_written_at_once() {
+    let mut w = Walk::new(8);
+    let mut r = reference(8);
+    for step in 0..300 {
+        let Some(input) = w.pick() else { break };
+        let n =
+            unsafe { sts_episode_act(w.ep, input.as_ptr(), input.len(), std::ptr::null_mut(), 0) };
+        assert_eq!(n, 0, "{}", last_error());
+        r.act(&input).unwrap();
+        // Read the state every seventh step only: the others are never written.
+        if step % 7 == 0 {
+            assert_eq!(hash(&w), r.last().hash(), "step {step}");
+            assert_eq!(w.state(), r.last().state, "step {step}");
+        }
+    }
+}

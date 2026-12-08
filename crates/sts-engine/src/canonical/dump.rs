@@ -850,56 +850,118 @@ fn visit_located_and_held(g: &Game, v: &mut dyn FnMut(CardRef)) {
 /// registry.
 pub fn dump(g: &Game, registry: &mut OrphanRegistry) -> Value {
     registry.enter_epoch(g);
-    // Step 1 (master deck), then 2–10, then 11 (orphans).
-    let mut keys: Vec<CardKey> = Vec::new();
-    let mut ord: BTreeMap<u32, usize> = BTreeMap::new();
-    let add = |g: &Game, k: CardKey, keys: &mut Vec<CardKey>, ord: &mut BTreeMap<u32, usize>| {
-        let uid = card_of(g, k).uid;
-        if let std::collections::btree_map::Entry::Vacant(e) = ord.entry(uid) {
-            e.insert(keys.len());
-            keys.push(k);
-        }
+    let (o, orphans) = Ordinals::with_orphans(g, registry);
+    let mut cards = Vec::with_capacity(o.keys.len());
+    let cx = DumpCx {
+        g,
+        ord: o.ord,
+        uuids: o.uuids,
     };
-    for i in 0..g.player.master_deck.len() {
-        add(g, CardKey::Master(i), &mut keys, &mut ord);
-    }
-    let mut reached: Vec<CardRef> = Vec::new();
-    visit_located_and_held(g, &mut |c| reached.push(c));
-    for &c in &reached {
-        add(g, CardKey::Arena(c), &mut keys, &mut ord);
-    }
-    let mut is_reached = vec![false; g.cards.len()];
-    for &c in &reached {
-        if let Some(i) = arena_slot(g, c) {
-            is_reached[i] = true;
-        }
-    }
-    let orphans: Vec<CardRef> = registry
-        .members
-        .iter()
-        .copied()
-        .filter(|&c| !arena_slot(g, c).is_some_and(|i| is_reached[i]))
-        .collect();
-    for &c in &orphans {
-        add(g, CardKey::Arena(c), &mut keys, &mut ord);
-    }
-    // uuid classes: renumbered in ordinal order (§5.2), before any record is built (a `uuid`
-    // field reads them, §13).
-    let mut uuids: BTreeMap<u32, i64> = BTreeMap::new();
-    for &k in &keys {
-        let n = uuids.len() as i64;
-        uuids.entry(card_of(g, k).uuid).or_insert(n);
-    }
-    let cx = DumpCx { g, ord, uuids };
-    let mut cards = Vec::with_capacity(keys.len());
-    for &k in &keys {
+    for &k in &o.keys {
         let c = card_of(g, k);
         cards.push(record_card(&cx, c, cx.uuids[&c.uuid]));
     }
-
     let state = build(&cx, cards, &orphans);
     registry.join_piles(g);
     state
+}
+
+/// The card table's numbering at a dump point (canonical_state.md §5): the ordinal of each card
+/// object, by the traversal's first-seen order (master deck, located and held cards, orphans),
+/// and each card's uuid class. It is the numbering [`dump`] writes at the same point, so a
+/// reader of the live game can name cards by the state's ordinals without building the state.
+pub struct Ordinals {
+    keys: Vec<CardKey>,
+    ord: BTreeMap<u32, usize>,
+    uuids: BTreeMap<u32, i64>,
+}
+
+impl Ordinals {
+    /// The numbering of the dump point `g` is at, `registry` being the episode's: as it was
+    /// before this point's dump, or after it (or after [`OrphanRegistry::observe`]); the cards
+    /// a dump point adds to the registry are in a pile, so never orphans of the same point.
+    pub fn of(g: &Game, registry: &OrphanRegistry) -> Ordinals {
+        Self::with_orphans(g, registry).0
+    }
+
+    fn with_orphans(g: &Game, registry: &OrphanRegistry) -> (Ordinals, Vec<CardRef>) {
+        // Step 1 (master deck), then 2–10, then 11 (orphans).
+        let mut keys: Vec<CardKey> = Vec::new();
+        let mut ord: BTreeMap<u32, usize> = BTreeMap::new();
+        let add =
+            |g: &Game, k: CardKey, keys: &mut Vec<CardKey>, ord: &mut BTreeMap<u32, usize>| {
+                let uid = card_of(g, k).uid;
+                if let std::collections::btree_map::Entry::Vacant(e) = ord.entry(uid) {
+                    e.insert(keys.len());
+                    keys.push(k);
+                }
+            };
+        for i in 0..g.player.master_deck.len() {
+            add(g, CardKey::Master(i), &mut keys, &mut ord);
+        }
+        let mut reached: Vec<CardRef> = Vec::new();
+        visit_located_and_held(g, &mut |c| reached.push(c));
+        for &c in &reached {
+            add(g, CardKey::Arena(c), &mut keys, &mut ord);
+        }
+        let mut is_reached = vec![false; g.cards.len()];
+        for &c in &reached {
+            if let Some(i) = arena_slot(g, c) {
+                is_reached[i] = true;
+            }
+        }
+        // A registry of another combat epoch is the empty one the dump point starts.
+        let members: &[CardRef] = if registry.epoch == Some(g.mons.combat_epoch) {
+            &registry.members
+        } else {
+            &[]
+        };
+        let orphans: Vec<CardRef> = members
+            .iter()
+            .copied()
+            .filter(|&c| !arena_slot(g, c).is_some_and(|i| is_reached[i]))
+            .collect();
+        for &c in &orphans {
+            add(g, CardKey::Arena(c), &mut keys, &mut ord);
+        }
+        // uuid classes: renumbered in ordinal order (§5.2), before any record is built (a `uuid`
+        // field reads them, §13).
+        let mut uuids: BTreeMap<u32, i64> = BTreeMap::new();
+        for &k in &keys {
+            let n = uuids.len() as i64;
+            uuids.entry(card_of(g, k).uuid).or_insert(n);
+        }
+        (Ordinals { keys, ord, uuids }, orphans)
+    }
+
+    /// How many cards the table holds.
+    pub fn len(&self) -> usize {
+        self.keys.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.keys.is_empty()
+    }
+
+    /// The card object of ordinal `i`.
+    pub fn card<'g>(&self, g: &'g Game, i: usize) -> &'g Card {
+        card_of(g, self.keys[i])
+    }
+
+    /// The ordinal of the card object with `uid`, if the table holds it.
+    pub fn of_uid(&self, uid: u32) -> Option<usize> {
+        self.ord.get(&uid).copied()
+    }
+
+    /// The ordinal of an arena card, if the table holds it.
+    pub fn of_card(&self, g: &Game, c: CardRef) -> Option<usize> {
+        self.of_uid(g.cards[c].uid)
+    }
+
+    /// The uuid class of the cards holding `uuid` (§5.2), or -1 when no card of the table does.
+    pub fn uuid_class(&self, uuid: u32) -> i64 {
+        self.uuids.get(&uuid).copied().unwrap_or(-1)
+    }
 }
 
 /// The canonical state with a fresh (empty) orphan registry: deterministic, for uses outside
