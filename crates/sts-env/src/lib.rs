@@ -11,6 +11,7 @@
 
 pub mod buffers;
 pub mod config;
+pub mod config_source;
 pub mod derive;
 pub mod game;
 pub mod layout;
