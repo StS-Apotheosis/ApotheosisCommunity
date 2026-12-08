@@ -43,7 +43,9 @@ use sts_env::sts::edit::{self, EditError};
 use sts_env::sts::{StsConfig, StsGame};
 use sts_env::{EnvGame, schema};
 
-use crate::{GameConfig, IllegalActionError, parse_config};
+use sts_env::config_source::GameConfig;
+
+use crate::{IllegalActionError, parse_config};
 
 /// One of the 13 `AbstractDungeon` streams by its Java field name.
 pub(crate) fn stream_named(name: &str) -> PyResult<Stream> {
