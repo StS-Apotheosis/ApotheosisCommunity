@@ -236,6 +236,20 @@ macro_rules! obs_views {
             pub fn for_each_bytes(&self, mut f: impl FnMut(&[u8])) {
                 $(for v in &self.$f { f(&v.to_le_bytes()); })*
             }
+            /// Writes table `name`'s values (little-endian) to the front of `out`; returns the
+            /// bytes written, or `None` for a name no table has. Panics when `out` is short.
+            pub fn write_le(&self, name: &str, out: &mut [u8]) -> Option<usize> {
+                $(if $spec.name == name {
+                    let mut at = 0;
+                    for v in &self.$f {
+                        let b = v.to_le_bytes();
+                        out[at..at + b.len()].copy_from_slice(&b);
+                        at += b.len();
+                    }
+                    return Some(at);
+                })*
+                None
+            }
         }
     };
 }
