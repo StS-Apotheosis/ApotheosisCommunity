@@ -36,11 +36,13 @@ use sts_env::sts::StsConfig;
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 pub mod block;
+pub mod env;
 mod fill;
 pub mod layout;
 mod names;
 
 pub use block::*;
+pub use env::*;
 pub use fill::{FillError, fill};
 
 /// A function's outcome; a failed call's message is [`sts_last_error`].

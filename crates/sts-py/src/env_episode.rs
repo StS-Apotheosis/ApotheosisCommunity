@@ -37,11 +37,12 @@ use sts_engine::generated::ids::{CardId, EncounterId, PotionId};
 use sts_engine::rng::{Stream, StsRandom};
 use sts_env::buffers::RingStore;
 use sts_env::config::EnvConfig;
+use sts_env::episode::{EnvEpisode, StepError};
+use sts_env::schema;
 use sts_env::schema::TableSpec;
 use sts_env::slot::EnvSlot;
 use sts_env::sts::edit::{self, EditError};
 use sts_env::sts::{StsConfig, StsGame};
-use sts_env::{EnvGame, schema};
 
 use sts_env::config_source::GameConfig;
 
@@ -57,12 +58,7 @@ pub(crate) fn stream_named(name: &str) -> PyResult<Stream> {
 
 #[pyclass(module = "sts_env._native", name = "EnvEpisode", unsendable)]
 pub struct PyEnvEpisode {
-    slot: EnvSlot<StsGame>,
-    /// The game config, for `copy` (whose slot runs the pool's: `EnvGame::pool_config`).
-    sts: StsConfig,
-    cfg: EnvConfig,
-    ring: RingStore,
-    ended: bool,
+    ep: EnvEpisode,
 }
 
 fn table<'py, T: numpy::Element + Copy>(
@@ -79,7 +75,7 @@ fn table<'py, T: numpy::Element + Copy>(
 impl PyEnvEpisode {
     /// The episode's slot, live (`None` after its end), for `VecEnvCore.load_episode`.
     pub(crate) fn live_slot(&self) -> Option<&EnvSlot<StsGame>> {
-        (!self.ended).then_some(&self.slot)
+        (!self.ep.ended).then_some(&self.ep.slot)
     }
 
     /// A live episode from a replay's slot and ring (`sts_env.replay_episodes`): `cfg` the env
@@ -92,11 +88,13 @@ impl PyEnvEpisode {
         cfg: EnvConfig,
     ) -> Self {
         Self {
-            slot,
-            sts,
-            cfg,
-            ring,
-            ended: false,
+            ep: EnvEpisode {
+                slot,
+                sts,
+                cfg,
+                ring,
+                ended: false,
+            },
         }
     }
 }
@@ -110,38 +108,13 @@ impl PyEnvEpisode {
     #[pyo3(signature = (config, seed))]
     fn new(config: Option<&Bound<'_, PyDict>>, seed: u64) -> PyResult<Self> {
         let (env, game) = parse_config(config)?;
-        let GameConfig::Sts(sts) = game else {
+        if !matches!(game, GameConfig::Sts(_)) {
             return Err(PyValueError::new_err(
                 "EnvEpisode needs the real game (game='sts')",
             ));
-        };
-        env.validate().map_err(PyValueError::new_err)?;
-        sts.validate().map_err(PyValueError::new_err)?;
-        if !StsGame::seed_allowed(seed) {
-            return Err(PyValueError::new_err(format!(
-                "seed {seed:#x} spells a trial name; no episode plays it"
-            )));
         }
-        let cfg = env.episode();
-        let mut slot = EnvSlot::<StsGame>::new(0, 0, &sts);
-        slot.set_seed_queue(&[seed]);
-        let mut ring = RingStore::new(1, 1);
-        {
-            let mut view = ring.view();
-            let (mut out, _) = view.slot(0, None);
-            let mut row = out.row(0);
-            slot.reset_into(&mut row, &cfg);
-        }
-        if let Some(why) = &slot.broken {
-            return Err(PyValueError::new_err(format!("seed {seed:#x}: {why}")));
-        }
-        Ok(Self {
-            slot,
-            sts,
-            cfg,
-            ring,
-            ended: false,
-        })
+        let ep = EnvEpisode::new(env, game, seed).map_err(PyValueError::new_err)?;
+        Ok(Self { ep })
     }
 
     /// A copy of the episode at its current decision (the search pool's clone,
@@ -151,21 +124,8 @@ impl PyEnvEpisode {
     /// `inputs()` holds that step's engine inputs alone. This episode is left as it was. Raises
     /// after the episode's end.
     fn copy(&self) -> PyResult<Self> {
-        if self.ended {
-            return Err(PyRuntimeError::new_err(
-                "the episode is over: nothing to copy",
-            ));
-        }
-        let sts = StsGame::pool_config(&self.sts);
-        let mut slot = EnvSlot::<StsGame>::new(0, 0, &sts);
-        slot.copy_episode_from(&self.slot);
-        Ok(Self {
-            slot,
-            sts,
-            cfg: self.cfg.clone(),
-            ring: self.ring.clone(),
-            ended: false,
-        })
+        let ep = self.ep.copy().map_err(PyRuntimeError::new_err)?;
+        Ok(Self { ep })
     }
 
     /// Resamples the episode's hidden state from `seed` (the search pool's root determinizer,
@@ -176,23 +136,23 @@ impl PyEnvEpisode {
     /// the episode as it was, and `RuntimeError` after the episode's end or on an engine panic
     /// (the episode then over).
     fn determinize(&mut self, seed: u64) -> PyResult<()> {
-        if self.ended {
+        if self.ep.ended {
             return Err(PyRuntimeError::new_err("the episode is over"));
         }
-        self.guarded(|e| e.slot.determinize(seed).map_err(PyValueError::new_err))
+        self.guarded(|e| e.ep.slot.determinize(seed).map_err(PyValueError::new_err))
     }
 
     /// The current decision's observation tables and mask, shaped as one `VecEnv` ring slot
     /// (`[1, ...]`, the env's dtypes); fresh copies. Raises after the episode's end (the tables
     /// then hold no decision).
     fn observation<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
-        if self.ended {
+        if self.ep.ended {
             return Err(PyRuntimeError::new_err(
                 "the episode is over: no decision to observe",
             ));
         }
         let d = PyDict::new(py);
-        let o = &self.ring.obs;
+        let o = &self.ep.ring.obs;
         table(py, &d, &schema::T_SCALARS, &o.scalars)?;
         table(py, &d, &schema::T_CARDS, &o.cards)?;
         table(py, &d, &schema::T_CARDS_B, &o.cards_b)?;
@@ -220,11 +180,7 @@ impl PyEnvEpisode {
     /// test's bridge only (the advisor, python/sts_bridge/advisor.py: the moves a human can make
     /// in the real game). Empty after the episode's end.
     fn engine_actions(&mut self) -> Vec<(u16, String)> {
-        if self.ended {
-            return Vec::new();
-        }
-        self.slot
-            .game
+        self.ep
             .engine_actions()
             .into_iter()
             .map(|(a, i)| (a, i.to_string()))
@@ -241,54 +197,17 @@ impl PyEnvEpisode {
     /// between them; `ValueError` unless the engine allows it at this decision.
     #[pyo3(signature = (action, unmasked=false, input=None))]
     fn step(&mut self, action: i32, unmasked: bool, input: Option<&str>) -> PyResult<bool> {
-        if self.ended {
-            return Err(PyRuntimeError::new_err("the episode is over"));
-        }
-        // Checked before anything is changed: a refused call leaves the decision as it was.
-        let open = self.slot.is_legal(action)
-            || (unmasked
-                && u16::try_from(action)
-                    .is_ok_and(|a| self.slot.game.engine_actions().iter().any(|&(b, _)| b == a)));
-        if !open {
-            return Err(IllegalActionError::new_err(format!(
-                "action {action} is masked out"
-            )));
-        }
-        if let Some(text) = input {
-            let parsed: sts_engine::input::Input = text
-                .parse()
-                .map_err(|e| PyValueError::new_err(format!("{e}")))?;
-            if !self.slot.game.override_next_input(action as u16, parsed) {
-                return Err(PyValueError::new_err(format!(
-                    "the engine does not allow {text:?} in place of action {action}'s own input at this decision"
-                )));
-            }
-        }
-        if !self.slot.is_legal(action) {
-            self.slot.game.unmask(action as u16);
-            self.slot.reread_mask();
-        }
-        let ended = {
-            let mut view = self.ring.view();
-            let (mut out, _) = view.slot(0, None);
-            let mut row = out.row(0);
-            match self.slot.step_no_reset(action, &mut row, &self.cfg) {
-                Ok(ended) => ended,
-                Err(m) => {
-                    // A caught panic leaves the game half-updated: the episode is over.
-                    self.ended = true;
-                    return Err(PyRuntimeError::new_err(format!("engine error: {m}")));
-                }
-            }
-        };
-        self.ended = ended;
-        Ok(ended)
+        self.ep.step(action, unmasked, input).map_err(|e| match e {
+            StepError::Illegal(_) => IllegalActionError::new_err(e.to_string()),
+            StepError::BadInput(_) => PyValueError::new_err(e.to_string()),
+            StepError::Over | StepError::Engine(_) => PyRuntimeError::new_err(e.to_string()),
+        })
     }
 
     /// The episode ended.
     #[getter]
     fn done(&self) -> bool {
-        self.ended
+        self.ep.ended
     }
 
     /// The episode was cut (a truncation: a cap that is not a loss, `caps_lose` off; an engine
@@ -297,14 +216,14 @@ impl PyEnvEpisode {
     /// terminal (`terminal` is `None`); in both cases the game goes on.
     #[getter]
     fn truncated(&self) -> bool {
-        self.ring.truncated[0] == 1
+        self.ep.ring.truncated[0] == 1
     }
 
     /// The engine's TERMINAL outcome (`"DEATH"`, `"ACT_END"`), `None` before the end or after a
     /// truncation.
     #[getter]
     fn terminal(&self) -> Option<&'static str> {
-        self.slot.game.terminal_outcome()
+        self.ep.slot.game.terminal_outcome()
     }
 
     /// Every engine input the episode applied, in order (protocol strings; auto-applied ones
@@ -313,8 +232,7 @@ impl PyEnvEpisode {
     /// whole history every time.
     #[pyo3(signature = (start=0))]
     fn inputs(&self, start: usize) -> Vec<String> {
-        self.slot
-            .game
+        self.ep
             .inputs()
             .iter()
             .skip(start)
@@ -326,7 +244,7 @@ impl PyEnvEpisode {
     /// as the canonical state's `rng` spells them.
     fn rng<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
         let d = PyDict::new(py);
-        let bundle = self.slot.game.rng();
+        let bundle = self.ep.slot.game.rng();
         for s in Stream::ALL {
             let r = bundle.get(s);
             let (s0, s1) = r.state();
@@ -342,7 +260,7 @@ impl PyEnvEpisode {
     /// PLAY slots the counter relics exempt], "words": the seven ints the env writes into scalars
     /// 53-59 with the flag on}`.
     fn free_kill<'py>(&mut self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
-        let r = self.slot.game.free_kill();
+        let r = self.ep.slot.game.free_kill();
         let d = PyDict::new(py);
         d.set_item("at_turn", r.summary.at_turn)?;
         d.set_item(
@@ -372,7 +290,8 @@ impl PyEnvEpisode {
     /// the generator state `(s0, s1)` and `counter`, as the canonical state spells them.
     fn set_rng(&mut self, name: &str, s0: i64, s1: i64, counter: i32) -> PyResult<()> {
         let s = stream_named(name)?;
-        self.slot
+        self.ep
+            .slot
             .game
             .set_rng(s, StsRandom::from_state(s0, s1, counter));
         Ok(())
@@ -382,7 +301,7 @@ impl PyEnvEpisode {
     /// UnseededDraws`): `{"count": draws made (the next draw's index), "last_range": the latest
     /// draw's range (its value in 0..=range) or None, "overrides": [(n, k)]}`.
     fn unseeded<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
-        crate::engine_episode::unseeded_dict(py, self.slot.game.unseeded())
+        crate::engine_episode::unseeded_dict(py, self.ep.slot.game.unseeded())
     }
 
     /// Sets the cost fields of the card at `index` of the player's `pile` (`"hand"`, `"draw"`,
@@ -400,11 +319,11 @@ impl PyEnvEpisode {
         is_cost_modified: bool,
         is_cost_modified_for_turn: bool,
     ) -> PyResult<()> {
-        if self.ended {
+        if self.ep.ended {
             return Err(PyRuntimeError::new_err("the episode is over"));
         }
         crate::engine_episode::set_card_cost(
-            self.slot.game.game_mut(),
+            self.ep.slot.game.game_mut(),
             pile,
             index,
             crate::engine_episode::CardCost {
@@ -414,10 +333,10 @@ impl PyEnvEpisode {
                 is_cost_modified_for_turn,
             },
         )?;
-        let mut view = self.ring.view();
+        let mut view = self.ep.ring.view();
         let (mut out, _) = view.slot(0, None);
         let mut row = out.row(0);
-        self.slot.refresh_decision(&mut row.obs, &self.cfg);
+        self.ep.slot.refresh_decision(&mut row.obs, &self.ep.cfg);
         Ok(())
     }
 
@@ -430,7 +349,7 @@ impl PyEnvEpisode {
     /// Raises `ValueError` for an unknown id, an unported one, or one outside the episode's class's pool (the
     /// Ironclad's for an Ironclad episode) and `RuntimeError` after the episode's end.
     fn obtain_potion(&mut self, java_id: &str) -> PyResult<bool> {
-        if self.ended {
+        if self.ep.ended {
             return Err(PyRuntimeError::new_err("the episode is over"));
         }
         let id = PotionId::from_java_id(java_id).ok_or_else(|| {
@@ -444,7 +363,7 @@ impl PyEnvEpisode {
                 "potion {java_id:?} is not ported"
             )));
         }
-        let class = self.slot.game.game().player.class;
+        let class = self.ep.slot.game.game().player.class;
         if !sts_env::sts::class_potion(class, id) {
             return Err(PyValueError::new_err(format!(
                 "potion {java_id:?} is not in the {}'s pool",
@@ -452,7 +371,7 @@ impl PyEnvEpisode {
             )));
         }
         self.guarded(|e| {
-            let ok = edit::obtain_potion(e.slot.game.game_mut(), id);
+            let ok = edit::obtain_potion(e.ep.slot.game.game_mut(), id);
             if ok {
                 e.refresh();
             }
@@ -470,7 +389,7 @@ impl PyEnvEpisode {
     /// 2026-10-16): meant for a determinized copy, after `determinize` (which regenerates the
     /// list). Raises `ValueError` for an unknown key and `RuntimeError` after the episode's end.
     fn set_next_monsters(&mut self, names: Vec<String>) -> PyResult<()> {
-        if self.ended {
+        if self.ep.ended {
             return Err(PyRuntimeError::new_err("the episode is over"));
         }
         let ids = names
@@ -480,7 +399,7 @@ impl PyEnvEpisode {
                     .ok_or_else(|| PyValueError::new_err(format!("no encounter named {n:?}")))
             })
             .collect::<PyResult<Vec<_>>>()?;
-        edit::set_next_monsters(self.slot.game.game_mut(), &ids);
+        edit::set_next_monsters(self.ep.slot.game.game_mut(), &ids);
         Ok(())
     }
 
@@ -502,7 +421,7 @@ impl PyEnvEpisode {
         let id = EncounterId::from_java_id(name)
             .ok_or_else(|| PyValueError::new_err(format!("no encounter named {name:?}")))?;
         self.guarded(|e| {
-            edit::set_act_boss(e.slot.game.game_mut(), id).map_err(edit_err)?;
+            edit::set_act_boss(e.ep.slot.game.game_mut(), id).map_err(edit_err)?;
             e.refresh();
             Ok(())
         })
@@ -510,7 +429,8 @@ impl PyEnvEpisode {
 
     /// The act's hidden monster list as encounter keys, front first (analysis only).
     fn monster_list(&self) -> Vec<String> {
-        self.slot
+        self.ep
+            .slot
             .game
             .game()
             .monster_list
@@ -527,7 +447,7 @@ impl PyEnvEpisode {
     fn set_hp(&mut self, hp: i32) -> PyResult<()> {
         self.live()?;
         self.guarded(|e| {
-            edit::set_hp(e.slot.game.game_mut(), hp).map_err(edit_err)?;
+            edit::set_hp(e.ep.slot.game.game_mut(), hp).map_err(edit_err)?;
             e.refresh();
             Ok(())
         })
@@ -539,7 +459,7 @@ impl PyEnvEpisode {
     /// episode's end.
     fn clear_potions(&mut self) -> PyResult<()> {
         self.live()?;
-        edit::clear_potions(self.slot.game.game_mut());
+        edit::clear_potions(self.ep.slot.game.game_mut());
         self.refresh();
         Ok(())
     }
@@ -549,7 +469,7 @@ impl PyEnvEpisode {
     /// `purgeable` (not Necronomicurse, Curse of the Bell or Ascender's Bane) and `bottled` (in a
     /// bottle). The index the deck edits take.
     fn deck<'py>(&self, py: Python<'py>) -> PyResult<Vec<Bound<'py, PyDict>>> {
-        edit::deck(self.slot.game.game())
+        edit::deck(self.ep.slot.game.game())
             .into_iter()
             .map(|c| {
                 let d = PyDict::new(py);
@@ -578,7 +498,7 @@ impl PyEnvEpisode {
             PyValueError::new_err(format!("no card with the Java id {java_id:?}"))
         })?;
         self.guarded(|e| {
-            let ok = edit::add_card(e.slot.game.game_mut(), id, upgrades).map_err(edit_err)?;
+            let ok = edit::add_card(e.ep.slot.game.game_mut(), id, upgrades).map_err(edit_err)?;
             e.refresh();
             Ok(ok)
         })
@@ -589,7 +509,7 @@ impl PyEnvEpisode {
     /// pools are public (the run's class, ascension and card pools), never the board's deal.
     fn match_game_pools<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
         let d = PyDict::new(py);
-        for (kind, pool) in self.slot.game.match_game_pools() {
+        for (kind, pool) in self.ep.slot.game.match_game_pools() {
             let ids: Vec<&str> = pool.iter().map(|c| c.java_id()).collect();
             d.set_item(format!("{kind:?}"), ids)?;
         }
@@ -600,14 +520,14 @@ impl PyEnvEpisode {
     /// `set_match_values` must run before the board's first flip.
     #[getter]
     fn in_match_and_keep(&self) -> bool {
-        self.slot.game.in_match_and_keep()
+        self.ep.slot.game.in_match_and_keep()
     }
 
     /// The run's floor (`AbstractDungeon.floorNum`, counted across acts): the floor a
     /// `set_match_values` table is stamped with, so one table per event room.
     #[getter]
     fn floor(&self) -> i32 {
-        self.slot.game.game().floor_num
+        self.ep.slot.game.game().floor_num
     }
 
     /// Sets the Match and Keep value table for the current floor, `{java_id: value}` (the value
@@ -624,7 +544,7 @@ impl PyEnvEpisode {
             }
             cards.insert(id, v);
         }
-        self.slot.game.set_match_values(cards);
+        self.ep.slot.game.set_match_values(cards);
         Ok(())
     }
 
@@ -634,7 +554,8 @@ impl PyEnvEpisode {
     /// worth plus the solver's expected gains; `None` for a card not face down). The pick holds the
     /// maximum. Empty with the solver off.
     fn match_game_trace(&self) -> Vec<(usize, usize, Vec<Option<f64>>)> {
-        self.slot
+        self.ep
+            .slot
             .game
             .match_game_trace()
             .iter()
@@ -648,18 +569,18 @@ impl PyEnvEpisode {
     /// without `match_game_auto` (the solver drives the auto-steps alone).
     #[getter]
     fn match_game_solver(&self) -> bool {
-        self.slot.game.match_game_solver()
+        self.ep.slot.game.match_game_solver()
     }
 
     #[setter]
     fn set_match_game_solver(&mut self, on: bool) -> PyResult<()> {
-        if on && !self.sts.match_game_auto {
+        if on && !self.ep.sts.match_game_auto {
             return Err(PyValueError::new_err(
                 "match_game_solver needs match_game_auto: the solver picks Match and Keep's auto-steps",
             ));
         }
-        self.sts.match_game_solver = on;
-        self.slot.game.set_match_game_solver(on);
+        self.ep.sts.match_game_solver = on;
+        self.ep.slot.game.set_match_game_solver(on);
         Ok(())
     }
 
@@ -671,7 +592,7 @@ impl PyEnvEpisode {
     fn remove_card(&mut self, index: usize) -> PyResult<&'static str> {
         self.live()?;
         self.guarded(|e| {
-            let id = edit::remove_card(e.slot.game.game_mut(), index).map_err(edit_err)?;
+            let id = edit::remove_card(e.ep.slot.game.game_mut(), index).map_err(edit_err)?;
             e.refresh();
             Ok(id.java_id())
         })
@@ -683,7 +604,7 @@ impl PyEnvEpisode {
     fn upgrade_card(&mut self, index: usize) -> PyResult<()> {
         self.live()?;
         self.guarded(|e| {
-            edit::upgrade_card(e.slot.game.game_mut(), index).map_err(edit_err)?;
+            edit::upgrade_card(e.ep.slot.game.game_mut(), index).map_err(edit_err)?;
             e.refresh();
             Ok(())
         })
@@ -697,7 +618,7 @@ impl PyEnvEpisode {
     fn downgrade_card(&mut self, index: usize) -> PyResult<()> {
         self.live()?;
         self.guarded(|e| {
-            edit::downgrade_card(e.slot.game.game_mut(), index).map_err(edit_err)?;
+            edit::downgrade_card(e.ep.slot.game.game_mut(), index).map_err(edit_err)?;
             e.refresh();
             Ok(())
         })
@@ -709,7 +630,7 @@ impl PyEnvEpisode {
     fn remove_potion(&mut self, slot: usize) -> PyResult<Option<&'static str>> {
         self.live()?;
         self.guarded(|e| {
-            let held = edit::remove_potion(e.slot.game.game_mut(), slot).map_err(edit_err)?;
+            let held = edit::remove_potion(e.ep.slot.game.game_mut(), slot).map_err(edit_err)?;
             e.refresh();
             Ok(held.map(|p| p.java_id()))
         })
@@ -721,7 +642,7 @@ impl PyEnvEpisode {
     fn set_max_hp(&mut self, max_hp: i32) -> PyResult<()> {
         self.live()?;
         self.guarded(|e| {
-            edit::set_max_hp(e.slot.game.game_mut(), max_hp).map_err(edit_err)?;
+            edit::set_max_hp(e.ep.slot.game.game_mut(), max_hp).map_err(edit_err)?;
             e.refresh();
             Ok(())
         })
@@ -730,7 +651,7 @@ impl PyEnvEpisode {
     /// The values the canonical state leaves out (`EngineEpisode.extras_json`), of the episode's
     /// game.
     fn extras_json(&self) -> String {
-        sts_engine::canonical::load::extras(self.slot.game.game()).to_canonical()
+        sts_engine::canonical::load::extras(self.ep.slot.game.game()).to_canonical()
     }
 
     /// The golden test's bridge only (its recovery): what this episode still knows that the
@@ -741,7 +662,7 @@ impl PyEnvEpisode {
     fn hints_json(&self, state_json: &str) -> PyResult<String> {
         let state = sts_engine::canonical::json::parse(state_json)
             .map_err(|e| PyValueError::new_err(format!("malformed state: {e:?}")))?;
-        Ok(self.slot.game.hints(&state).to_canonical())
+        Ok(self.ep.slot.game.hints(&state).to_canonical())
     }
 
     /// The golden test's bridge only (its recovery): the episode's game becomes the one the
@@ -762,25 +683,26 @@ impl PyEnvEpisode {
         let (state, extra, hints) =
             crate::engine_episode::parse_state(state_json, extras_json, hints_json)?;
         let approximate = self
+            .ep
             .slot
             .game
             .adopt(&state, &extra, &hints)
             .map_err(|e| PyValueError::new_err(e.to_string()))?;
-        self.slot.reset_guards();
-        self.ended = false;
+        self.ep.slot.reset_guards();
+        self.ep.ended = false;
         let r = {
-            let mut view = self.ring.view();
+            let mut view = self.ep.ring.view();
             let (mut out, _) = view.slot(0, None);
             let mut row = out.row(0);
-            self.slot.settle_decision(&mut row, &self.cfg)
+            self.ep.slot.settle_decision(&mut row, &self.ep.cfg)
         };
         match r {
             Ok(ended) => {
-                self.ended = ended;
+                self.ep.ended = ended;
                 Ok((ended, approximate))
             }
             Err(m) => {
-                self.ended = true;
+                self.ep.ended = true;
                 Err(PyRuntimeError::new_err(format!("engine error: {m}")))
             }
         }
@@ -797,18 +719,18 @@ impl PyEnvEpisode {
     fn settle(&mut self) -> PyResult<bool> {
         self.live()?;
         let r = {
-            let mut view = self.ring.view();
+            let mut view = self.ep.ring.view();
             let (mut out, _) = view.slot(0, None);
             let mut row = out.row(0);
-            self.slot.settle_decision(&mut row, &self.cfg)
+            self.ep.slot.settle_decision(&mut row, &self.ep.cfg)
         };
         match r {
             Ok(ended) => {
-                self.ended = ended;
+                self.ep.ended = ended;
                 Ok(ended)
             }
             Err(m) => {
-                self.ended = true;
+                self.ep.ended = true;
                 Err(PyRuntimeError::new_err(format!("engine error: {m}")))
             }
         }
@@ -856,7 +778,7 @@ impl PyEnvEpisode {
     /// golden test's bridge only (its Courier resync rebuilds this episode from its actions with
     /// them); a draw already made is not redone. Replaces any earlier list.
     fn set_unseeded_overrides(&mut self, overrides: Vec<(u32, i32)>) {
-        self.slot.game.set_unseeded_overrides(&overrides);
+        self.ep.slot.game.set_unseeded_overrides(&overrides);
     }
 
     /// Arms (`updates` an int) or disarms (`None`) the cut of a fight's post-kill tail
@@ -866,12 +788,12 @@ impl PyEnvEpisode {
     /// before the action that ended the fight). One fight end per arming.
     #[pyo3(signature = (updates))]
     fn set_tail_cut(&mut self, updates: Option<u32>) {
-        self.slot.game.set_tail_cut(updates);
+        self.ep.slot.game.set_tail_cut(updates);
     }
 
     /// The cut of a fight's post-kill tail (`EngineEpisode.tail_cut`'s dict).
     fn tail_cut<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
-        crate::engine_episode::tail_cut_dict(py, self.slot.game.tail_cut())
+        crate::engine_episode::tail_cut_dict(py, self.ep.slot.game.tail_cut())
     }
 }
 
@@ -890,7 +812,7 @@ impl PyEnvEpisode {
         match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(&mut *self))) {
             Ok(r) => r,
             Err(p) => {
-                self.ended = true;
+                self.ep.ended = true;
                 let msg = p
                     .downcast_ref::<&str>()
                     .map(|s| s.to_string())
@@ -903,7 +825,7 @@ impl PyEnvEpisode {
 
     /// `RuntimeError` after the episode's end (the edits' guard).
     fn live(&self) -> PyResult<()> {
-        if self.ended {
+        if self.ep.ended {
             Err(PyRuntimeError::new_err("the episode is over"))
         } else {
             Ok(())
@@ -912,9 +834,9 @@ impl PyEnvEpisode {
 
     /// Re-reads the current decision (the legal mask and the observation) after a state edit.
     fn refresh(&mut self) {
-        let mut view = self.ring.view();
+        let mut view = self.ep.ring.view();
         let (mut out, _) = view.slot(0, None);
         let mut row = out.row(0);
-        self.slot.refresh_decision(&mut row.obs, &self.cfg);
+        self.ep.slot.refresh_decision(&mut row.obs, &self.ep.cfg);
     }
 }
