@@ -74,7 +74,10 @@ docs "The journal and the resume").
 
 from __future__ import annotations
 
-import fcntl
+try:
+    import fcntl
+except ImportError:  # Windows has no fcntl; the bridge never writes a play journal
+    fcntl = None
 import functools
 import itertools
 import json
