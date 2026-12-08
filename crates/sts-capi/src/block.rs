@@ -19,7 +19,12 @@ pub const STS_MAX_POTIONS: usize = 8;
 /// Powers of the player, or of one monster.
 pub const STS_MAX_POWERS: usize = 48;
 /// Monsters of one room, the dead and escaped ones included (a summoner's fight keeps them).
-pub const STS_MAX_MONSTERS: usize = 16;
+/// Java never removes a monster from the room's `MonsterGroup`, so a respawner's list grows
+/// without bound over a long fight: Reptomancer adds up to two daggers per SPAWN_DAGGER (never
+/// three in a row), Gremlin Leader two gremlins per Rally and The Collector two Torch Heads per
+/// Revive (neither twice in a row). Under a 30-turn combat cap the longest is Reptomancer's,
+/// 3 + 2 * 20 = 43; recorded Greedy5M-001 runs reached 27 (67,566 games measured).
+pub const STS_MAX_MONSTERS: usize = 64;
 /// Legal inputs of one decision.
 pub const STS_MAX_LEGAL: usize = 256;
 /// Items of a short screen list (reward items, a card reward's group, shop slots, campfire
@@ -30,7 +35,7 @@ pub const STS_RNG_STREAMS: usize = 14;
 /// "STSB", little-endian.
 pub const STS_BLOCK_MAGIC: u32 = 0x4253_5453;
 /// Bumped whenever the block's layout changes; `sts_layout_hash` changes with it.
-pub const STS_ABI_VERSION: u32 = 1;
+pub const STS_ABI_VERSION: u32 = 2;
 
 /// The block's first bytes: a consumer checks `magic`, `abi_version`, `block_size` and
 /// `layout_hash` against what it was built for and refuses a mismatch.
