@@ -425,6 +425,30 @@ fn every_block_matches_the_canonical_state_along_recorded_runs() {
     assert_eq!(name(block.header.kind), "TERMINAL");
 }
 
+/// A recorded Greedy run (sts-trace Greedy5M-001 p09, game 11389671144122145140; the env's
+/// inputs, tests/data/long_fight_run.txt) whose Reptomancer fight lists 25 monsters, the dead
+/// daggers included: every step fills a block, and the room's list is copied whole.
+#[test]
+fn a_respawners_long_fight_fits_the_block() {
+    let text = include_str!("data/long_fight_run.txt");
+    let mut lines = text.lines();
+    let seed = lines.next().unwrap().strip_prefix("seed ").unwrap();
+    let w = Walk::new(seed.parse().unwrap());
+    let mut block = new_block();
+    let (mut steps, mut most) = (0, 0);
+    for line in lines {
+        let (out, cap) = as_bytes(&mut block);
+        let n = unsafe { sts_episode_act(w.ep, line.as_ptr(), line.len(), out, cap) };
+        assert_eq!(n, cap as i64, "step {steps} {line}: {}", last_error());
+        if block.n_monsters > most {
+            most = block.n_monsters;
+            check(&block, &w.state(), &w.legal(), &format!("step {steps} {line}"));
+        }
+        steps += 1;
+    }
+    assert_eq!((steps, most), (2047, 25));
+}
+
 #[test]
 fn an_illegal_input_is_refused_and_changes_nothing() {
     let w = Walk::new(3);

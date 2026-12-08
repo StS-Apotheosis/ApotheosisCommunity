@@ -23,7 +23,12 @@
 #define STS_MAX_POWERS 48
 
 // Monsters of one room, the dead and escaped ones included (a summoner's fight keeps them).
-#define STS_MAX_MONSTERS 16
+// Java never removes a monster from the room's `MonsterGroup`, so a respawner's list grows
+// without bound over a long fight: Reptomancer adds up to two daggers per SPAWN_DAGGER (never
+// three in a row), Gremlin Leader two gremlins per Rally and The Collector two Torch Heads per
+// Revive (neither twice in a row). Under a 30-turn combat cap the longest is Reptomancer's,
+// 3 + 2 * 20 = 43; recorded Greedy5M-001 runs reached 27 (67,566 games measured).
+#define STS_MAX_MONSTERS 64
 
 // Legal inputs of one decision.
 #define STS_MAX_LEGAL 256
@@ -39,7 +44,7 @@
 #define STS_BLOCK_MAGIC 1112757331
 
 // Bumped whenever the block's layout changes; `sts_layout_hash` changes with it.
-#define STS_ABI_VERSION 1
+#define STS_ABI_VERSION 2
 
 // A function's outcome; a failed call's message is [`sts_last_error`].
 enum StsStatus
