@@ -13,6 +13,7 @@ pub mod buffers;
 pub mod config;
 pub mod config_source;
 pub mod derive;
+pub mod episode;
 pub mod game;
 pub mod layout;
 pub mod preview;

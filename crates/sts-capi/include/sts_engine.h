@@ -97,6 +97,9 @@ typedef uint32_t StsVerb;
 #endif // __STDC_VERSION__ >= 202311L
 #endif // __cplusplus
 
+// An env episode handle.
+typedef struct StsEnv StsEnv;
+
 // An episode handle.
 typedef struct StsEpisode StsEpisode;
 
@@ -478,6 +481,117 @@ StsStatus sts_episode_set_rng(struct StsEpisode *ep,
                               int64_t s0,
                               int64_t s1,
                               int32_t counter);
+
+// The env episode `seed` plays under `config_json` (null: every default), settled to its first
+// agent decision, as the Python binding's `EnvEpisode(config, seed)`. The JSON is the `config`
+// dict: `{"sts": {"episode": "run", "ascension": 20}, "auto": {"MAP": "first_legal"}}`. Returns
+// null on failure ([`crate::sts_last_error`]); free with [`sts_env_free`].
+//
+// # Safety
+// `config_json` is null or NUL-terminated.
+struct StsEnv *sts_env_new(const char *config_json, uint64_t seed);
+
+// As [`sts_env_new`], with the config as `n` pairs `keys[i] = values[i]`: a key is a dotted
+// path of tables (`"sts.episode"`, `"auto.MAP"`), a value is JSON text (`20`, `true`, `[0, 20]`)
+// or else a bare string (`run`).
+//
+// # Safety
+// `keys` and `values` each hold `n` NUL-terminated strings (null only when `n` is 0).
+struct StsEnv *sts_env_new_kv(const char *const *keys,
+                              const char *const *values,
+                              size_t n,
+                              uint64_t seed);
+
+// Frees a handle from [`sts_env_new`], [`sts_env_new_kv`] or [`sts_env_copy`]; null is a no-op.
+//
+// # Safety
+// `env` is null or a live handle, not used again.
+void sts_env_free(struct StsEnv *env);
+
+// A copy at the current decision, as the Python binding's `EnvEpisode.copy` (the search pool's
+// clone: the same observation, later steps under the pool's game config, the free-kill
+// detector off). Its input log starts empty. Null on failure, and after the episode's end.
+//
+// # Safety
+// `env` is null or a live handle.
+struct StsEnv *sts_env_copy(const struct StsEnv *env);
+
+// Takes flat action `action` (no autoreset), as the Python binding's `EnvEpisode.step`: returns
+// 1 when the episode ended, 0 when a decision waits, or a negative [`StsStatus`].
+// `STS_STATUS_ILLEGAL_INPUT` (a masked-out action) and `STS_STATUS_BAD_ARGUMENT` (an `input`
+// the engine does not allow) leave the decision as it was; `STS_STATUS_ENGINE` is an engine
+// error, which ends the episode, or a step after the end. `unmasked` takes the action when the
+// engine allows its input whatever the env masks; `input` (null: none) is a protocol input
+// applied in place of the action's own.
+//
+// # Safety
+// `env` is null or a live handle; `input` is null or NUL-terminated.
+int32_t sts_env_step(struct StsEnv *env, int32_t action, bool unmasked, const char *input);
+
+// 1 when the episode ended, 0 when a decision waits, or a negative [`StsStatus`].
+//
+// # Safety
+// `env` is null or a live handle.
+int32_t sts_env_done(const struct StsEnv *env);
+
+// 1 when the episode was cut (a truncation), else 0, or a negative [`StsStatus`]; as the Python
+// binding's `EnvEpisode.truncated`.
+//
+// # Safety
+// `env` is null or a live handle.
+int32_t sts_env_truncated(const struct StsEnv *env);
+
+// The engine's TERMINAL outcome as its protocol name (`"DEATH"`, `"COMBAT_WON"`, `"ACT_END"`,
+// `"VICTORY"`, ...), copied into `out[..cap]` when it fits; returns its length: 0 before the end
+// and after a truncation (where the Python binding's `EnvEpisode.terminal` is `None`), or a
+// negative [`StsStatus`].
+//
+// # Safety
+// `env` is null or a live handle; `out` is null or holds `cap` bytes.
+int64_t sts_env_terminal(const struct StsEnv *env, char *out, size_t cap);
+
+// How many engine inputs the episode has applied (its log's length; a copy's log starts at the
+// copy), or a negative [`StsStatus`].
+//
+// # Safety
+// `env` is null or a live handle.
+int64_t sts_env_input_count(const struct StsEnv *env);
+
+// The engine inputs the episode applied from index `from` on (auto-applied ones included;
+// past the end: none), as protocol strings each followed by `\n`, copied into `out[..cap]` when
+// they fit; returns their length, or a negative [`StsStatus`]. A caller that reads the new
+// inputs after each step passes how many it has read.
+//
+// # Safety
+// `env` is null or a live handle; `out` is null or holds `cap` bytes.
+int64_t sts_env_inputs_since(const struct StsEnv *env, size_t from, char *out, size_t cap);
+
+// Every flat action whose engine input the engine allows at the current decision, whatever the
+// env masks, as lines `"<action> <input>\n"` (the Python binding's `engine_actions`), copied
+// into `out[..cap]` when they fit; returns their length (0 after the end), or a negative
+// [`StsStatus`].
+//
+// # Safety
+// `env` is null or a live handle; `out` is null or holds `cap` bytes.
+int64_t sts_env_engine_actions(struct StsEnv *env, char *out, size_t cap);
+
+// The observation table `table` of the current decision (a name of [`sts_env_tables_json`]:
+// `"scalars"`, `"cards"`, ..., `"mask"`), one ring slot's values in the env's dtype,
+// little-endian and C order, written into `out` (at least the table's bytes); returns the bytes
+// written, or a negative [`StsStatus`]. Refused after the episode's end.
+//
+// # Safety
+// `env` is null or a live handle; `table` is NUL-terminated; `out` is null or holds `cap`
+// writable bytes.
+int64_t sts_env_observation(const struct StsEnv *env, const char *table, uint8_t *out, size_t cap);
+
+// The observation tables' layouts as JSON, in canonical order: `[{"name", "dtype" (numpy's
+// spelling: "<i4", "<i2", "|u1"), "shape" (one slot's, without the env axis), "bytes"}]`,
+// copied into `out[..cap]` when it fits; returns its length.
+//
+// # Safety
+// `out` is null or holds `cap` bytes.
+int64_t sts_env_tables_json(char *out, size_t cap);
 
 #ifdef __cplusplus
 }  // extern "C"

@@ -563,7 +563,7 @@ fn the_layout_json_names_the_root_and_its_size() {
 /// change: cbindgen.toml).
 #[test]
 fn the_header_declares_every_exported_function() {
-    let src = include_str!("../src/lib.rs");
+    let src = [include_str!("../src/lib.rs"), include_str!("../src/env.rs")].concat();
     let header = include_str!("../include/sts_engine.h");
     let mut found = 0;
     for line in src.lines() {
@@ -576,5 +576,5 @@ fn the_header_declares_every_exported_function() {
             found += 1;
         }
     }
-    assert!(found >= 10, "only {found} exported functions found");
+    assert!(found >= 25, "only {found} exported functions found");
 }
