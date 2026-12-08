@@ -603,7 +603,7 @@ def run_shadow(job: dict, link: Link) -> dict:
         if player is not None:
             ahead_choose = _search_player(job, net, search_kw, final_act, stop, env_base, link, prediction=True) or choose
         try:  # a failing prediction ends the run (as before the search): its workers and the run's stop first
-            ahead = RelicTaker(ahead_choose) if take_relics else ahead_choose
+            ahead = RelicTaker(ahead_choose, net) if take_relics else ahead_choose
             ahead = Taker(ahead, logits) if take else ahead
             predicted = simulate(job["seed_long"], job["ascension"], ahead, env_base=env_base, stop=stop,
                                  final_act=final_act, free_kill=False, match_solver=wmatch)
@@ -627,7 +627,7 @@ def run_shadow(job: dict, link: Link) -> dict:
     if player is not None:
         choose = player
     if take_relics:
-        choose = RelicTaker(choose)
+        choose = RelicTaker(choose, net)
     taker = Taker(choose, logits, log=link.log) if take else None
     hud_on = bool(job.get("hud_port"))
     # The shadow's env never runs the free-kill detector, whatever the checkpoint's config says: the

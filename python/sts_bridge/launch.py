@@ -80,7 +80,8 @@ and the agent holds until the clock passes it (`agent.hold_for_portal`).
 **Reward relics** (`sts_bridge.relic`; on unless ``--no-take-relics``, the network's policy only):
 on a combat reward screen a relic is taken first, bar bottles, Juzu Bracelet, Tiny Chest, Omamori,
 Dead Branch, Necronomicon, and any relic while the Sapphire key is offered (left to the network), in
-the simulator's prediction too.
+the simulator's prediction too. An egg goes before a card reward unless the network's pick is a card
+whose upgrade can be worse (Limit Break, ...) and its value prefers it unupgraded (`sts_bridge.egg`).
 
 **Free kills** (`sts_bridge.take`; on unless ``--no-take-free-kills``, the network's policy only):
 where the network's action would draw the training's free-kill penalty (a card play outside a
