@@ -1,0 +1,17 @@
+[package]
+name = "sts-capi"
+version = "0.1.0"
+description = "C ABI of the engine's lockstep episode: create, step, and the state as a fixed-layout block (include/sts_engine.h)"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "sts_capi"
+# A shared library for C/C++ consumers that load it, a static one for those that link it in.
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+sts-env.workspace = true
+sts-engine.workspace = true
+mimalloc.workspace = true
