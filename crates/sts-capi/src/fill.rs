@@ -1,5 +1,7 @@
 //! Fills a [`StsStateBlock`] from an episode's step result: its canonical state (the value the
 //! JSON dump writes, so every field means what canonical_state.md says) and its legal inputs.
+//! The C ABI fills from the game instead ([`crate::fill_game`]); this fill is the reference the
+//! tests hold that one to, byte for byte.
 
 use sts_engine::canonical::json::Value;
 use sts_engine::episode::StepResult;
@@ -426,7 +428,7 @@ fn room(n: &Names, v: &Value, out: &mut StsRoom) -> R<()> {
     Ok(())
 }
 
-fn legal(inputs: &[String], out: &mut [StsLegal]) -> R<u32> {
+pub(crate) fn legal(inputs: &[String], out: &mut [StsLegal]) -> R<u32> {
     if inputs.len() > out.len() {
         return Err(FillError::Capacity {
             field: "legal".into(),

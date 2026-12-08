@@ -38,12 +38,14 @@ static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 pub mod block;
 pub mod env;
 mod fill;
+mod fill_game;
 pub mod layout;
 mod names;
 
 pub use block::*;
 pub use env::*;
 pub use fill::{FillError, fill};
+pub use fill_game::fill_game;
 
 /// A function's outcome; a failed call's message is [`sts_last_error`].
 #[repr(i32)]
@@ -144,6 +146,28 @@ unsafe fn handle<'a>(ep: *const StsEpisode) -> Result<&'a StsEpisode, StsStatus>
     // SAFETY: the caller passes null or a live handle.
     let e = unsafe { ep.as_ref() }.ok_or_else(|| fail(StsStatus::BadArgument, "null episode"))?;
     e.live()?;
+    Ok(e)
+}
+
+/// The handle at `ep` with its current state written: `act` leaves the state unwritten (the
+/// block is filled from the game), so the readers of the state write it on first use. That
+/// caches a value the handle already stands for, so it takes the `const` handle. A panic while
+/// writing it leaves the handle unusable, as one in `act` does.
+unsafe fn handle_with_state<'a>(ep: *const StsEpisode) -> Result<&'a StsEpisode, StsStatus> {
+    unsafe { handle(ep) }?;
+    // SAFETY: a live handle from Box::into_raw, which the caller does not use elsewhere during
+    // the call; no reference to it is held here.
+    let e = unsafe { &mut *(ep as *mut StsEpisode) };
+    if e.ep.state_pending() {
+        let status = guarded(StsStatus::Panic, || {
+            e.ep.ensure_state();
+            StsStatus::Ok
+        });
+        if status == StsStatus::Panic {
+            e.broken = Some("a panic while writing the state".into());
+            return Err(status);
+        }
+    }
     Ok(e)
 }
 
@@ -314,7 +338,7 @@ unsafe fn fill_into(e: &StsEpisode, out: *mut u8, cap: usize) -> i64 {
     }
     // SAFETY: checked non-null, large enough and aligned; any bytes are a valid block.
     let block = unsafe { &mut *(out as *mut StsStateBlock) };
-    match fill(e.ep.last(), block) {
+    match fill_game(&e.ep, block) {
         Ok(()) => size as i64,
         Err(err @ FillError::Capacity { .. }) => fail(StsStatus::Capacity, err.to_string()) as i64,
         Err(err @ FillError::Shape(_)) => fail(StsStatus::Shape, err.to_string()) as i64,
@@ -351,7 +375,7 @@ pub unsafe extern "C" fn sts_episode_act(
         return s as i64;
     }
     use sts_engine::episode::EpisodeError;
-    let stepped = guarded(Err(StsStatus::Panic), || match e.ep.act(input) {
+    let stepped = guarded(Err(StsStatus::Panic), || match e.ep.act_lean(input) {
         Ok(_) => Ok(()),
         Err(err @ EpisodeError::IllegalInput(_)) => {
             Err(fail(StsStatus::IllegalInput, err.to_string()))
@@ -386,7 +410,7 @@ pub unsafe extern "C" fn sts_episode_state_json(
     out: *mut c_char,
     cap: usize,
 ) -> i64 {
-    let e = match unsafe { handle(ep) } {
+    let e = match unsafe { handle_with_state(ep) } {
         Ok(e) => e,
         Err(s) => return s as i64,
     };
@@ -416,7 +440,7 @@ pub unsafe extern "C" fn sts_episode_state_json(
 /// `ep` is null or a live handle; `out` is null or points to a writable `uint64_t`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn sts_episode_hash(ep: *const StsEpisode, out: *mut u64) -> StsStatus {
-    let e = match unsafe { handle(ep) } {
+    let e = match unsafe { handle_with_state(ep) } {
         Ok(e) => e,
         Err(s) => return s,
     };
