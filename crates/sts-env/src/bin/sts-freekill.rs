@@ -187,7 +187,7 @@ fn replay(r: &mut Replay, o: &Opts) -> Result<(), String> {
             r.episode.redump();
         }
         if let Some(Some(want)) = r.hashes.get(i) {
-            let got = hash_hex(r.episode.last().hash);
+            let got = hash_hex(r.episode.last().hash());
             if &got != want && !reported {
                 println!(
                     "!! the replay left the recorded run after input {} ({input}): hash {got}, \

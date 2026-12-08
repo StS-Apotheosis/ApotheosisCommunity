@@ -198,7 +198,7 @@ impl PyEngineEpisode {
     /// The state hash (FNV-1a-64 of the canonical bytes, 16 hex digits).
     #[getter]
     fn hash(&self) -> String {
-        sts_engine::canonical::hash_hex(self.ep.last().hash)
+        sts_engine::canonical::hash_hex(self.ep.last().hash())
     }
 
     /// An independent copy of the episode at its current decision (the bridge's Courier resync
