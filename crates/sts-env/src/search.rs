@@ -29,7 +29,7 @@
 //!   is resampled from a seed Python gives, so a search never reads the true draw order or RNG
 //!   state, and a child's step is deterministic (the same parent and action give the same child).
 //!   Several determinizations of one env are several roots. A game that cannot be determinized
-//!   faithfully (the real game under Runic Dome) is refused. [`VecEnvCore::pool_fork`] is
+//!   faithfully (a Runic Dome combat whose hidden rolls were not recorded) is refused. [`VecEnvCore::pool_fork`] is
 //!   `pool_roots` with pool slots as the sources: copies of a searched state, each determinized
 //!   again with a seed of its own (a line's rerolls) or left as plain clones.
 //! - **Output blocks** have the layout of one ring slot, `[K, ...]` per table, so Python's
@@ -383,8 +383,8 @@ impl<G: EnvGame + Sync> VecEnvCore<G> {
     /// Copies the episodes of the live envs `envs` into a new wave of pool slots, one per entry
     /// (an env may appear several times), determinizing each with its seed when `det_seeds` is
     /// given (`None` keeps the true hidden state: tests only). Returns the wave's slot ids and
-    /// the batch indices of the roots that could not be determinized (the real game under
-    /// Runic Dome): those slots are broken, so nothing expands from them, and their envs are
+    /// the batch indices of the roots that could not be determinized (a Runic Dome combat
+    /// whose hidden rolls were not recorded): those slots are broken, so nothing expands from them, and their envs are
     /// the caller's to act on without a search. On an error nothing is added.
     pub fn pool_roots(
         &mut self,
@@ -446,7 +446,7 @@ impl<G: EnvGame + Sync> VecEnvCore<G> {
     /// with `det_seeds[k]` when seeds are given (`None`: plain clones, each in its parent's
     /// world). Nothing is stepped and no row is written: nothing public moves, so a parent's
     /// row and mask are its children's. Returns the wave's slot ids and the batch indices of
-    /// the children that could not be determinized (the real game under Runic Dome in combat):
+    /// the children that could not be determinized (a Runic Dome combat not recorded):
     /// those slots are broken, as a root's. A parent must exist, be live (not released) and not
     /// broken, its episode not ended ([`CoreError::Pool`]); on an error nothing is added.
     ///

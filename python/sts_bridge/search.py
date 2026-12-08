@@ -138,8 +138,8 @@ Courier's overrides, checked against the shadow before every job) and its own po
 choices are the same, only sooner. A worker failure turns the pool off for the run.
 
 **Failures.** `Player` falls back to the network's greedy action for that decision when the search
-raises (a Rust panic included) and counts it; a root the determinizer refuses (Runic Dome in
-combat) is played by the network alone, as the trainer's search does. A search the bridge cannot
+raises (a Rust panic included) and counts it; a root the determinizer refuses (a Runic Dome
+combat whose hidden rolls the engine did not record) is played by the network alone, as the trainer's search does. A search the bridge cannot
 run (`unsearchable`: depth 2, the combat reward, the adaptive expansion of K worlds, ``chains semi``
 without the macro critic, a combat exit term other than ``w`` and ``const_diff`` or one the
 trainer refuses; the constant alone, ``const``, and V at the turn starts only, ``v_rows`` ``turn_start``, by name: not

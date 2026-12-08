@@ -23,8 +23,8 @@ neither a win nor a loss; the env's own ends (the stall rule, ``caps_lose``) are
 training. **Cuts bias the run's odds down:** the copies that run longest are the ones that survive
 longest, so a deadline drops winners first; the panel dims an estimate and shows its ``n`` when a
 quarter or more of its copies were cut (`sts_bridge.hud.panel`). A copy whose engine fails (an
-exception, or a Rust panic: `recoverable`) is cut too, and the worker lives on. Under Runic Dome the determinizer refuses a root in combat (the rolled moves are hidden
-and not re-rolled yet): such a fight has no estimate.
+exception, or a Rust panic: `recoverable`) is cut too, and the worker lives on. Under Runic Dome the HUD asks for no fight estimate (`sts_bridge.hud`;
+the determinizer re-rolls the hidden moves, but refuses a combat whose rolls it did not record).
 
 **Processes.** The rollouts run in worker processes (``python -m sts_bridge.estimate``, `Client`'s
 children; the GIL), never in the agent's: its main loop only takes a `snapshot` of the shadow (the
@@ -174,7 +174,8 @@ def for_worker(job: dict, sent: dict, key) -> dict:
 # ---- one copy -----------------------------------------------------------------------------------
 class Rollout:
     """One determinized copy of ``root`` (an `EnvEpisode` at a decision), played by `advance`, Match and Keep by the
-    rule (`no_match_solver`). Raises ValueError when the determinizer refuses the root (Runic Dome in combat)."""
+    rule (`no_match_solver`). Raises ValueError when the determinizer refuses the root (a Runic Dome combat with
+    unrecorded rolls)."""
 
     def __init__(self, root, det_seed: int, kind: str, goal: str, max_decisions: int):
         self.ep = root.copy()

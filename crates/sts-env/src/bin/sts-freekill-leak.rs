@@ -23,8 +23,8 @@
 //! `random` is uniform throughout. `--immortal` refills HP to 300 before every action (Neow runs
 //! then reach Acts 2-3). `--final-act` sets `sts.final_act` (default: the env's, on for act and
 //! run episodes, except off for act or run episodes from a FILE whose rows carry no keys). States
-//! the determinizer refuses (Runic Dome in combat) are counted and
-//! skipped. Run it on the server with `--profile opt`.
+//! with no determinizer, or in combat under Runic Dome (kept out so counts stay comparable with
+//! earlier reports), are counted and skipped. Run it on the server with `--profile opt`.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -295,7 +295,7 @@ fn play(
                 for k in 0..c.dets {
                     copy.clone_from(g);
                     let ds = splitmix64(seed ^ DET_SALT ^ (decisions << 20) ^ k);
-                    determinize::determinize(copy, ds);
+                    determinize::determinize(copy, ds).expect("a non-Dome root determinizes");
                     let other = findings(det, copy);
                     t.dets += 1;
                     if other != real {

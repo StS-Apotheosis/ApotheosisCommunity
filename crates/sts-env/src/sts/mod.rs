@@ -3685,11 +3685,9 @@ impl EnvGame for StsGame {
     /// [`sts_engine::determinize::determinize`] on the engine game, at any decision of a
     /// combat, act or run episode in Acts 1-4 (the run-level determinizer,
     /// docs/research/2026-10-04-stage3-design.md §2; Acts 2-3 since M5, Act 4 under the final act
-    /// since A4-E). Refused in combat under
-    /// Runic Dome: the monsters' rolled moves are hidden there and
-    /// the determinizer does not re-roll them yet, so a search from such a state would play
-    /// against the true moves; out of combat no move is rolled, and the next fight's are rolled
-    /// on the determinized streams.
+    /// since A4-E). In combat under Runic Dome the hidden rolled moves are re-rolled on the
+    /// determinized AiRng; a combat the engine did not see start under Dome (a loaded state) is
+    /// refused, and the episode is left untouched.
     fn determinize(&mut self, seed: u64) -> Result<(), String> {
         if !sts_engine::determinize::supports(&self.g) {
             return Err(format!(
@@ -3697,16 +3695,7 @@ impl EnvGame for StsGame {
                 self.g.act_num
             ));
         }
-        if self.g.room.phase == RoomPhase::Combat
-            && sts_engine::characters::abstract_player::has_relic(&self.g, RelicId::RunicDome)
-        {
-            return Err(
-                "Runic Dome hides the monsters' rolled moves, which the determinizer does not \
-                 re-roll yet: no search from this state"
-                    .into(),
-            );
-        }
-        sts_engine::determinize::determinize(&mut self.g, seed);
+        sts_engine::determinize::determinize(&mut self.g, seed)?;
         self.legal_fresh = false;
         self.fk_fresh = false;
         Ok(())

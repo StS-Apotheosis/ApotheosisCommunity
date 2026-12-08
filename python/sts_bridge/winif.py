@@ -29,7 +29,8 @@ order the cards were played in) is not in the observation, but the shuffle reads
 A copy cut short (`MAX_PLIES` decisions without reaching such a point, the env's truncation, the job's deadline, an
 engine failure) counts for nothing; an option with fewer than half its worlds decided has no number, and the others'
 numbers are means over the worlds decided for all of them (`summarize`: still the same worlds for every option
-shown). Under Runic Dome the determinizer refuses a root in combat: no numbers there.
+shown). Under Runic Dome the determinizer refuses a combat whose hidden rolls the engine did not record:
+no numbers there.
 
 **Processes** (as `sts_bridge.estimate`, whose `Mirror` and `snapshot` these workers use): the copies run in worker
 processes (``python -m sts_bridge.winif``), never in the agent's. Each keeps a mirror of the shadow's env, checked
@@ -196,7 +197,7 @@ def _follow(ep, prev_turn, prev_floor, act, policy, wnet, vnet, goal, take, max_
 class World:
     """One determinized world of a root (an `EnvEpisode` at a decision): `line` plays one option in it, Match and Keep
     by the rule (`no_match_solver`), the values of the states its lines passed shared (`follow`'s ``seen``). Raises
-    ValueError when the determinizer refuses the root (Runic Dome in combat)."""
+    ValueError when the determinizer refuses the root (a Runic Dome combat with unrecorded rolls)."""
 
     def __init__(self, root, det_seed: int):
         self.seen: dict = {}

@@ -170,7 +170,7 @@ impl PyEnvEpisode {
     /// `EnvSlot::determinize`: the draw order the public tracker does not know, every RNG stream,
     /// the run's unseen lists, pools and pre-rolls; nothing public moves, so the observation and
     /// mask stay). Meant for a `copy`: the HUD's rollouts never read the true hidden state.
-    /// Raises `ValueError` where the determinizer refuses (in combat under Runic Dome), leaving
+    /// Raises `ValueError` where the determinizer refuses (a Runic Dome combat whose hidden rolls were not recorded, e.g. loaded mid-combat), leaving
     /// the episode as it was, and `RuntimeError` after the episode's end or on an engine panic
     /// (the episode then over).
     fn determinize(&mut self, seed: u64) -> PyResult<()> {

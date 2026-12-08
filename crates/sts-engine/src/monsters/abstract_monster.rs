@@ -42,10 +42,16 @@ pub fn init(g: &mut Game, m: MonRef) {
     roll_move(g, m);
 }
 
-/// `rollMove()` (:483-485): one `aiRng.random(99)` per call, wasted or not.
+/// `rollMove()` (:483-485): one `aiRng.random(99)` per call, wasted or not. Under Runic Dome the
+/// roll is hidden, so the determinizer records it to roll it again
+/// ([`crate::determinize::DomeRolls`]).
 pub fn roll_move(g: &mut Game, m: MonRef) {
+    let pre = crate::determinize::dome_pre_roll(g, m);
     let num = rng!(g, AiRng.random(99), site!("AbstractMonster#rollMove"));
     crate::monsters::get_move(g, m, num);
+    if let Some(pre) = pre {
+        crate::determinize::note_dome_roll(g, m, pre);
+    }
 }
 
 /// `setMove(moveName, nextMove, intent, baseDamage, multiplier, isMultiDamage)` (:435-442).
@@ -59,6 +65,11 @@ pub fn set_move(
     multiplier: i32,
     is_multi_damage: bool,
 ) {
+    // A move set outside a roll is public (a mode shift, a split, a scripted sequence): the
+    // determinizer keeps it.
+    if !g.det.dome.rolls.is_empty() {
+        g.det.dome.rolls.retain(|r| r.m != m);
+    }
     let mo = g.mons.get_mut(m);
     if next_move != -1 {
         mo.move_history.push(next_move);
@@ -104,6 +115,9 @@ pub fn last_two_moves(g: &Game, m: MonRef, mv: i8) -> bool {
 /// `createIntent()` (:411-433).
 pub fn create_intent(g: &mut Game, m: MonRef) {
     let mv = g.mons.get(m).move_.expect("createIntent before setMove");
+    if let Some(r) = g.det.dome.rolls.iter_mut().find(|r| r.m == m) {
+        r.shown = true;
+    }
     {
         let mo = g.mons.get_mut(m);
         mo.intent = mv.intent;
