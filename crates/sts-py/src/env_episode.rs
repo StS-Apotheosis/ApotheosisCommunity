@@ -306,12 +306,16 @@ impl PyEnvEpisode {
     }
 
     /// Every engine input the episode applied, in order (protocol strings; auto-applied ones
-    /// included).
-    fn inputs(&self) -> Vec<String> {
+    /// included), from index `start` on (default 0: all of them; past the end: none). A caller
+    /// that takes the new inputs after each step passes how many it has, instead of copying the
+    /// whole history every time.
+    #[pyo3(signature = (start=0))]
+    fn inputs(&self, start: usize) -> Vec<String> {
         self.slot
             .game
             .inputs()
             .iter()
+            .skip(start)
             .map(|i| i.to_string())
             .collect()
     }

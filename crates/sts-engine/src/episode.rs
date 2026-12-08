@@ -5,6 +5,7 @@
 //! driver compares against the oracle's step results.
 
 use std::fmt;
+use std::sync::OnceLock;
 
 use crate::canonical::dump::{OrphanRegistry, dump};
 use crate::canonical::json::{Value, fnv1a64, hash_hex};
@@ -17,7 +18,7 @@ use crate::spec::{CombatSpec, SpecError, start_combat_in};
 use crate::trace::TraceOpts;
 
 /// One step result (protocol.md §5), minus the transport fields (`prov`, `cmd`, `id`, `frames`).
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug)]
 pub struct StepResult {
     /// Inputs applied in this episode so far.
     pub step: u64,
@@ -25,8 +26,9 @@ pub struct StepResult {
     pub outcome: Option<Outcome>,
     /// The legal inputs, sorted by byte order; empty at TERMINAL.
     pub legal: Vec<String>,
-    /// FNV-1a-64 of the canonical bytes of `state`.
-    pub hash: u64,
+    /// [`Self::hash`], once asked for: writing the canonical bytes costs as much as the step
+    /// itself on a large state, and most steps of a lockstep replay never read the hash.
+    hash: OnceLock<u64>,
     pub state: Value,
     /// Dequeue records since the previous step result (empty without the `trace` feature).
     pub trace: Vec<Value>,
@@ -34,7 +36,33 @@ pub struct StepResult {
     pub rng: Vec<Value>,
 }
 
+impl PartialEq for StepResult {
+    /// The hash is a function of `state`, so whether it was computed yet does not count.
+    fn eq(&self, o: &Self) -> bool {
+        (
+            self.step,
+            self.kind,
+            self.outcome,
+            &self.legal,
+            &self.state,
+            &self.trace,
+            &self.rng,
+        ) == (
+            o.step, o.kind, o.outcome, &o.legal, &o.state, &o.trace, &o.rng,
+        )
+    }
+}
+
+impl Eq for StepResult {}
+
 impl StepResult {
+    /// FNV-1a-64 of the canonical bytes of `state`, computed the first time it is asked for.
+    pub fn hash(&self) -> u64 {
+        *self
+            .hash
+            .get_or_init(|| fnv1a64(self.state.to_canonical().as_bytes()))
+    }
+
     /// The step result's JSON fields (`step`, `decision`, `hash`, `counters`, and `state`,
     /// `trace`, `rng` when asked for).
     pub fn to_json(&self, with_state: bool, with_trace: bool, with_rng: bool) -> Value {
@@ -51,7 +79,7 @@ impl StepResult {
         let mut v = vec![
             ("step", Value::Int(self.step as i64)),
             ("decision", Value::obj(decision)),
-            ("hash", Value::Str(hash_hex(self.hash))),
+            ("hash", Value::Str(hash_hex(self.hash()))),
             ("counters", Value::obj::<&str>([])),
         ];
         if with_state {
@@ -250,7 +278,7 @@ impl Episode {
                 kind: DecisionKind::Terminal,
                 outcome: None,
                 legal: Vec::new(),
-                hash: 0,
+                hash: OnceLock::new(),
                 state: Value::Null,
                 trace: Vec::new(),
                 rng: Vec::new(),
@@ -290,7 +318,7 @@ impl Episode {
                 kind: DecisionKind::Terminal,
                 outcome: None,
                 legal: Vec::new(),
-                hash: 0,
+                hash: OnceLock::new(),
                 state: Value::Null,
                 trace: Vec::new(),
                 rng: Vec::new(),
@@ -313,13 +341,12 @@ impl Episode {
             input::legal_strings(&self.game)
         };
         let state = dump(&self.game, &mut self.registry);
-        let hash = fnv1a64(state.to_canonical().as_bytes());
         self.last = StepResult {
             step: self.step,
             kind,
             outcome,
             legal,
-            hash,
+            hash: OnceLock::new(),
             state,
             trace: self.game.trace.take_dequeue(),
             rng: self.game.trace.take_rng(),
@@ -331,7 +358,7 @@ impl Episode {
     /// changed the game in place (the bridge's RNG resync); the decision itself is unchanged.
     pub fn redump(&mut self) {
         self.last.state = dump(&self.game, &mut self.registry);
-        self.last.hash = fnv1a64(self.last.state.to_canonical().as_bytes());
+        self.last.hash = OnceLock::new();
     }
 
     /// Re-reads the current decision after the caller changed the game in place in a way that can
@@ -402,6 +429,30 @@ mod tests {
         assert_eq!(e.game.cfg.stop, Stop::Never);
     }
 
+    /// The step hash is the FNV-1a-64 of the current state's canonical bytes whenever it is read,
+    /// though it is computed only when asked for: after `act`, and after a `redump` that moved the
+    /// state, unread or read before.
+    #[test]
+    fn the_hash_is_the_current_states_whenever_it_is_read() {
+        let canon = |e: &Episode| fnv1a64(e.last().state.to_canonical().as_bytes());
+        let mut e = Episode::run(7, 0, None, Stop::Never, TraceOpts::NONE).unwrap();
+        assert_eq!(e.last().hash(), canon(&e));
+        for _ in 0..3 {
+            let input = e.last().legal[0].clone();
+            e.act(&input).unwrap();
+        }
+        assert_eq!(e.last().hash(), canon(&e));
+        let before = e.last().hash();
+        *e.game.rng.get_mut(crate::rng::Stream::CardRng) =
+            crate::rng::StsRandom::from_state(1, 2, 3);
+        e.redump();
+        assert_ne!(e.last().hash(), before);
+        assert_eq!(e.last().hash(), canon(&e));
+        let copy = e.clone();
+        assert_eq!(copy.last(), e.last());
+        assert_eq!(copy.last().hash(), e.last().hash());
+    }
+
     /// A final-act run (protocol.md §4.4 `final_act`): `isFinalActAvailable` is on from the
     /// `CHAR_SELECT` point, and the state carries `run.final_act` (canonical_state.md §6); with
     /// the flag off the run and its state are the plain run's, byte for byte.
@@ -416,7 +467,7 @@ mod tests {
             class: crate::generated::enums::PlayerClass::Ironclad,
         };
         let off = Episode::run_start(&off, None, Stop::Never, TraceOpts::NONE).unwrap();
-        assert_eq!(plain.last.hash, off.last.hash);
+        assert_eq!(plain.last.hash(), off.last.hash());
         assert!(
             plain
                 .last
