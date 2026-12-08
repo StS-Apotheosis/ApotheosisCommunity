@@ -1,7 +1,8 @@
 """Records env episodes from the Python binding for the C ABI's parity test.
 
 Usage: record_env.py OUT. Each episode is played by a seeded random choice among the mask's
-legal actions, END_TURN only when nothing else is legal. Per step: the action, done, truncated, the observation digest, the digest of the
+legal actions, END_TURN only when nothing else is legal. The `end` line has the step count
+and the terminal outcome (`-` for none). Per step: the action, done, truncated, the observation digest, the digest of the
 inputs the step applied, and of the engine actions at the new decision. Every 25th step a copy
 takes the same action first; its observation and inputs digests follow on a `c` line.
 """
@@ -98,7 +99,7 @@ def main() -> None:
             ea = text_digest(f"{x} {s}" for x, s in ep.engine_actions())
             out.write(f"{a} {int(ep.done)} {int(ep.truncated)} {od} {text_digest(new)} {len(new)} {ea}\n")
             steps += 1
-        out.write(f"end {steps}\n")
+        out.write(f"end {steps} {ep.terminal or '-'}\n")
         print(cfg, seed, steps, ep.done, ep.terminal, file=sys.stderr)
 
 

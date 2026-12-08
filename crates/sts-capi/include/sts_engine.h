@@ -541,6 +541,15 @@ int32_t sts_env_done(const struct StsEnv *env);
 // `env` is null or a live handle.
 int32_t sts_env_truncated(const struct StsEnv *env);
 
+// The engine's TERMINAL outcome as its protocol name (`"DEATH"`, `"COMBAT_WON"`, `"ACT_END"`,
+// `"VICTORY"`, ...), copied into `out[..cap]` when it fits; returns its length: 0 before the end
+// and after a truncation (where the Python binding's `EnvEpisode.terminal` is `None`), or a
+// negative [`StsStatus`].
+//
+// # Safety
+// `env` is null or a live handle; `out` is null or holds `cap` bytes.
+int64_t sts_env_terminal(const struct StsEnv *env, char *out, size_t cap);
+
 // How many engine inputs the episode has applied (its log's length; a copy's log starts at the
 // copy), or a negative [`StsStatus`].
 //

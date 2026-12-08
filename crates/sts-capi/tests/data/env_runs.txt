@@ -69,7 +69,7 @@ c c5d75b38a369efa4 e27ce6c1d111c44f 1
 17 0 0 814ca8f4a80c31b8 c3ed9c6de5b2d74d 1 664956204a02d364
 8 0 0 6abcc8ced9e09657 1b7bd88a58b6fed1 1 4ae51d18de16ffd1
 1 1 0 - 2a9ead3b9d28bf2a 2 0000000000000000
-end 64
+end 64 DEATH
 config {"sts":{"episode":"run","ascension":20,"final_act":true,"neow_fraction":1}}
 seed 12
 start 5c699f039edcb218 0000000000000000 0
@@ -163,7 +163,7 @@ c 7111318cf697c2ca 5f90d4a3af0a1a63 1
 30 0 0 7b7ab46d0efdfb70 eb9dc0d63d3127cb 1 859a400214f769c1
 9 0 0 c12ad5815c112a26 c2940fb05293ddbd 1 3e35da291d4e2d1e
 9 1 0 - 34ba1f6e3a8f6170 2 0000000000000000
-end 86
+end 86 DEATH
 config {"sts":{"episode":"run","ascension":0,"neow_fraction":1}}
 seed 21
 start 69077c4a1be43af6 0000000000000000 0
@@ -228,7 +228,7 @@ c 0c2426abc6ecd6f4 7e7f1396fc40c22b 1
 57 0 0 8de5cd8b76c9c4ff d09275e2d17b5647 1 6e5d8b4fced78897
 51 0 0 71d5e31ebf64e23c 14a771fc27ce71d9 1 3adeea9968640c55
 36 1 0 - 19aed47aced98fec 2 0000000000000000
-end 58
+end 58 DEATH
 config {"sts":{"episode":"run","ascension":0,"neow_fraction":1}}
 seed 22
 start 6f53ab411d346a51 0000000000000000 0
@@ -336,7 +336,7 @@ c a0a83e6b58e4685b 8da1e84840b28284 2
 3 0 0 02eb0ef4380d5aeb 9c3d78058e3486cf 1 50856ea7ff54fbc1
 16 0 0 d7d2af9f8967155a 25974abcf61da117 1 e20e415dd33c6a8c
 8 1 0 - 8da1e84840b28284 2 0000000000000000
-end 100
+end 100 DEATH
 config {"sts":{"episode":"run","ascension":0,"neow_fraction":1}}
 seed 23
 start 752cdb6d606e5b37 0000000000000000 0
@@ -412,7 +412,7 @@ c 6e9a251a46e25465 7ecfd91d25f70148 2
 2 0 0 da9eaf9fc482aea4 d1b6e46197059e16 2 7e6a35efd7903cd9
 30 0 0 0fd91eac45b0af83 eb9dc0d63d3127cb 1 f69a794de7bd9c29
 2 1 0 - d1b6e46197059e16 2 0000000000000000
-end 69
+end 69 DEATH
 config {"sts":{"episode":"run","ascension":0,"neow_fraction":1}}
 seed 24
 start 0af8e6e2bb5b2299 0000000000000000 0
@@ -539,7 +539,7 @@ c 73f62c5084cac1ac 7e7f1396fc40c22b 1
 8 0 0 330e46587d3b8b62 1b7bd88a58b6fed1 1 b7f87e5b7bc60856
 114 0 0 5ca31eb1f1521a27 d43f50cfd5c4892b 2 2a66a8ada4a6b5b6
 4 1 0 - 0e6387c376300a82 2 0000000000000000
-end 118
+end 118 DEATH
 config {"sts":{"episode":"run","ascension":0,"neow_fraction":1}}
 seed 25
 start 5a52426a63954b83 0000000000000000 0
@@ -629,7 +629,7 @@ c ba247902ff63e9ad 42d84119f63c1cfc 1
 8 0 0 f7d25d58409379e6 1b7bd88a58b6fed1 1 fac3eaa2c52b4e2b
 23 0 0 eeb5286a0a58ad19 889a85c999a76471 1 edfebff304d7bc37
 9 1 0 - 34ba1f6e3a8f6170 2 0000000000000000
-end 82
+end 82 DEATH
 config {"sts":{"episode":"run","ascension":0,"neow_fraction":1}}
 seed 26
 start 5beb9519a405e7a0 0000000000000000 0
@@ -689,7 +689,7 @@ c 5a9b7b6780cb2dca fac0958781a2e824 2
 23 0 0 5a9b7b6780cb2dca fac0958781a2e824 2 50ea45a4c19ce76a
 1 0 0 cf941d38ac413c96 b8789d7db52d3b77 1 55ebffc4744955fb
 17 1 0 - d469fddcbd439136 2 0000000000000000
-end 53
+end 53 DEATH
 config {"sts":{"episode":"run","ascension":20,"final_act":true,"neow_fraction":1}}
 seed 27
 start ec02d115538b732b 0000000000000000 0
@@ -834,7 +834,7 @@ c b9b3039b34290730 f95c3dea3e5f89c8 1
 25 0 0 7a4487ca6aef7765 c547292b78d1d0dd 1 a542d4a73b5983be
 9 0 0 3e8e87750a4c4ae0 c2940fb05293ddbd 1 4ae51d18de16ffd1
 1 1 0 - 2a9ead3b9d28bf2a 2 0000000000000000
-end 135
+end 135 DEATH
 config {"sts":{"episode":"run","ascension":20,"final_act":true,"neow_fraction":1}}
 seed 28
 start ac0b16090eeac208 0000000000000000 0
@@ -974,7 +974,7 @@ c 21d1854ba4f0484c 34ba1f6e3a8f6170 2
 8 0 0 723a983a0837589a 8da1e84840b28284 2 3000885d3212d720
 30 0 0 6db13c242cbab2bb eb9dc0d63d3127cb 1 44ae1b7e9ccd1eff
 16 1 0 - 97bd5a7ade1924ca 2 0000000000000000
-end 130
+end 130 DEATH
 config {"hand_dmg":true,"sts":{"episode":"act","neow_fraction":1,"free_kill":true,"gold_escrow":true}}
 seed 29
 start 493de27227d0b04e 0000000000000000 0
@@ -1009,7 +1009,7 @@ c cef819f666114582 8da1e84840b28284 2
 29 0 0 6a7b3c7ac5a16dc9 448589b0435448df 1 9964d60dc1e0727c
 9 0 0 f22de4164ab819f3 c2940fb05293ddbd 1 d408be26ff03407b
 15 1 0 - f0a52354e43c45de 2 0000000000000000
-end 29
+end 29 DEATH
 config {"hand_dmg":true,"sts":{"episode":"act","neow_fraction":1,"free_kill":true,"gold_escrow":true}}
 seed 30
 start 84b247fb2e1fd4b0 0000000000000000 0
@@ -1132,7 +1132,7 @@ c 3002e8fab560fd29 700d3612869ad44c 2
 15 0 0 cff06ddde656e1b4 f0a52354e43c45de 2 9fcbc39a6645e2c4
 10 0 0 51c008c1775c9220 9d9704c32153805f 1 fac3eaa2c52b4e2b
 9 1 0 - 34ba1f6e3a8f6170 2 0000000000000000
-end 114
+end 114 DEATH
 config {"sts":{"episode":"combat"}}
 seed 13
 start c52d498b5743dd62 0000000000000000 0
@@ -1147,7 +1147,7 @@ c 6120b667ad965314 25974abcf61da117 1
 16 0 0 741d2289be9dbff9 97bd5a7ade1924ca 2 1479bd35ddbae5c7
 9 0 0 b4a2d27392a878f9 c2940fb05293ddbd 1 91996e4d50507967
 9 1 0 - c2940fb05293ddbd 1 0000000000000000
-end 10
+end 10 COMBAT_WON
 config {"sts":{"episode":"combat","character":"defect","ascension":[0,20]}}
 seed 14
 start 685e144e35777c96 0000000000000000 0
@@ -1161,7 +1161,7 @@ c 5f06c8a5edb70dc9 b8789d7db52d3b77 1
 2 0 0 a0982586142c6f6b 5f90d4a3af0a1a63 1 157e5b87c2369fae
 22 0 0 fd2fa74c6b9b5fd3 e1824ea39fca8585 1 6ade41d18a286bb7
 8 1 0 - 1b7bd88a58b6fed1 1 0000000000000000
-end 9
+end 9 COMBAT_WON
 config {"sts":{"episode":"act","neow_fraction":1}}
 seed 15
 start 4577a5b657aba5ba 0000000000000000 0
@@ -1288,7 +1288,7 @@ c cb062d306d578f56 8da1e84840b28284 2
 2 0 0 94d8ff06974e1d4b 5f90d4a3af0a1a63 1 7de2db78b216f224
 15 0 0 69aec26432160876 7e7f1396fc40c22b 1 d342c1c27a08be2d
 15 1 0 - f0a52354e43c45de 2 0000000000000000
-end 118
+end 118 DEATH
 config {"sts":{"episode":"run","character":"silent","neow_fraction":1},"auto":{"MAP":"random"}}
 seed 16
 start 6db828b9cb59bd1e 0000000000000000 0
@@ -1385,7 +1385,7 @@ c 5dba02a22c54e458 5f90d4a3af0a1a63 1
 2 0 0 7aceeca27597fea6 d1b6e46197059e16 2 f4c7d362272496a2
 22 0 0 c98f7b48fa5d2fef e1824ea39fca8585 1 b7f87e5b7bc60856
 114 1 0 - 4649b7c96de8a660 3 0000000000000000
-end 89
+end 89 DEATH
 config {"sts":{"episode":"run","character":"watcher","neow_fraction":1}}
 seed 17
 start 54e6a0263d47a1b6 0000000000000000 0
@@ -1532,4 +1532,4 @@ c 861de081a8932730 e1824ea39fca8585 1
 1 0 0 54a9c3cbc01732ab 2a9ead3b9d28bf2a 2 9c8066f308838c02
 9 0 0 63c1129e9fab8ea6 c2940fb05293ddbd 1 9964d60dc1e0727c
 22 1 0 - 53a85e6187c60938 2 0000000000000000
-end 137
+end 137 DEATH

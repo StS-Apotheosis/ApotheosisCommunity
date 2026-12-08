@@ -123,7 +123,11 @@ fn the_c_env_replays_the_python_env_step_for_step() {
             }
             "c" => copy_expect = Some(f[1..].iter().map(|s| s.to_string()).collect()),
             "end" => {
-                assert!(env.as_ref().unwrap().done() || steps > 0);
+                let e = env.as_ref().unwrap();
+                assert!(e.done() || steps > 0);
+                let terminal = text(|o, c| unsafe { sts_env_terminal(e.0, o, c) });
+                let expect = if f[2] == "-" { "" } else { f[2] };
+                assert_eq!(terminal, expect, "{config}: terminal");
                 env = None;
             }
             _ => {
@@ -285,6 +289,7 @@ fn an_ended_episode_refuses_what_needs_a_decision() {
     assert_eq!(e.engine_actions(), "");
     assert!(e.input_count() > 0);
     assert_eq!(unsafe { sts_env_truncated(e.0) }, 1);
+    assert_eq!(text(|o, c| unsafe { sts_env_terminal(e.0, o, c) }), "");
 }
 
 #[test]

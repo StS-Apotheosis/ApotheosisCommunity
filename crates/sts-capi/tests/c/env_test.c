@@ -135,6 +135,9 @@ int main(void) {
   CHECK(strlen(all) == read, "the whole log is the pieces read");
   free(all);
 
+  char term[64];
+  int64_t tl = sts_env_terminal(e, term, sizeof term);
+  CHECK(tl > 0 || sts_env_truncated(e) == 1, "an ended episode has a terminal outcome or was cut");
   // After the end: no observation, no copy, no step.
   CHECK(sts_env_observation(e, "mask", mask, mask_bytes) == STS_STATUS_ENGINE, "no observation after the end");
   CHECK(sts_env_copy(e) == NULL, "no copy after the end");

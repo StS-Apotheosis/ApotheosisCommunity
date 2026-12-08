@@ -225,6 +225,21 @@ pub unsafe extern "C" fn sts_env_truncated(env: *const StsEnv) -> i32 {
     }
 }
 
+/// The engine's TERMINAL outcome as its protocol name (`"DEATH"`, `"COMBAT_WON"`, `"ACT_END"`,
+/// `"VICTORY"`, ...), copied into `out[..cap]` when it fits; returns its length: 0 before the end
+/// and after a truncation (where the Python binding's `EnvEpisode.terminal` is `None`), or a
+/// negative [`StsStatus`].
+///
+/// # Safety
+/// `env` is null or a live handle; `out` is null or holds `cap` bytes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn sts_env_terminal(env: *const StsEnv, out: *mut c_char, cap: usize) -> i64 {
+    match unsafe { env_ref(env) } {
+        Ok(e) => unsafe { write_text(e.ep.slot.game.terminal_outcome().unwrap_or(""), out, cap) },
+        Err(s) => s as i64,
+    }
+}
+
 /// How many engine inputs the episode has applied (its log's length; a copy's log starts at the
 /// copy), or a negative [`StsStatus`].
 ///

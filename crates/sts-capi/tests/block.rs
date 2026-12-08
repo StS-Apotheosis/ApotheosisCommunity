@@ -576,5 +576,5 @@ fn the_header_declares_every_exported_function() {
             found += 1;
         }
     }
-    assert!(found >= 24, "only {found} exported functions found");
+    assert!(found >= 25, "only {found} exported functions found");
 }
