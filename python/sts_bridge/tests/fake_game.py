@@ -1259,7 +1259,7 @@ def _end_to_end(model, policy: str, character: str, asc: int, seed: int, stop: s
     import tempfile
     import traceback
 
-    from sts_bridge import seeds
+    from sts_bridge import launch, seeds
     from sts_bridge.agent import run_shadow
 
     with tempfile.TemporaryDirectory() as out:
@@ -1274,6 +1274,11 @@ def _end_to_end(model, policy: str, character: str, asc: int, seed: int, stop: s
             job["stop"] = "none"
         if final_act:
             job["final_act"] = True
+        try:  # the mod's Match and Keep solver, as `sts_bridge.launch` sets it (no fallback to the rule)
+            job["match_solver"] = launch.match_solver_path(None, None, job.get("model", ""), policy, asc, stop, final_act,
+                                                           character)
+        except SystemExit as e:
+            return {"ok": False, "error": str(e), "commands": 0}
         game = FakeGame(stop=stop, final_act=final_act, mod=18, portal_open=True)
         try:
             r = run_shadow(job, game)

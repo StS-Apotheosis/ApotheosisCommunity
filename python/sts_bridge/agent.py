@@ -456,10 +456,10 @@ def run_shadow(job: dict, link: Link) -> dict:
     win-probability V) also at the start of each of the player's turns in a fight, from that third network, and
     the run's own end as the last point. Display only: it changes no play (tests/test_wtrack.py).
 
-    ``job["match_solver"]`` (``launch``'s default since 2026-12-05; ``--no-match-solver`` leaves it out): a W fit's export
-    pricing Match and Keep's cards for the engine's solver (`shadow`'s module docs, `match_values`), in the shadow and its
-    prediction alike; the tables set are the run's ``match_sets``, so its export line is refused (the actions alone replay
-    the rule). An export that cannot load ends the run before the game starts.
+    ``job["match_solver"]`` (required; ``launch`` always sets it): a W fit's export pricing Match and Keep's cards for
+    the engine's solver (`shadow`'s module docs, `match_values`), in the shadow and its prediction alike; the tables set
+    are the run's ``match_sets``, so its export line is refused (the actions alone replay the rule). A job without it, or
+    an export that cannot load, ends the run before the game starts: the mod never plays Match and Keep by the rule.
 
     ``job["take_free_kills"]`` (``launch``'s default; ``--no-take-free-kills`` off; the network's
     policy only): the bridge plays a free kill where the network's action would draw the
@@ -562,17 +562,19 @@ def run_shadow(job: dict, link: Link) -> dict:
         # The job's class (``launch --character``; absent: the base's, the Ironclad's by default).
         env_base = with_character(env_base, job.get("character", character_of(env_base)))
 
-    wmatch = None
-    if job.get("match_solver"):
-        # Match and Keep's solver (``launch``'s default; `shadow`'s module docs): the W fit that prices the event's
-        # cards, in the played episode and its prediction alike. One that cannot load stops the run before the game.
-        from .net import Net
+    # Match and Keep's solver (`shadow`'s module docs): the W fit that prices the event's cards, in the played episode
+    # and its prediction alike. A job without one, or one that cannot load, stops the run before the game.
+    if not job.get("match_solver"):
+        return {"ok": False, "class": "match_solver",
+                "why": "Match and Keep's solver: the job names no W export (job[\"match_solver\"], set by sts_bridge.launch); "
+                       "the mod does not play Match and Keep by the rule"}
+    from .net import Net
 
-        try:
-            wmatch = Net.load(job["match_solver"])
-        except (OSError, ValueError) as e:
-            return {"ok": False, "class": "match_solver",
-                    "why": f"Match and Keep's solver: cannot load {job['match_solver']} ({e}); --no-match-solver plays the rule"}
+    try:
+        wmatch = Net.load(job["match_solver"])
+    except (OSError, ValueError) as e:
+        return {"ok": False, "class": "match_solver",
+                "why": f"Match and Keep's solver: cannot load {job['match_solver']} ({e})"}
     search_kw = None
     if policy == "net" and job.get("search") == "full":
         # The full-strength search by the trainer's own code (`search_torch`'s module docs; torch: this interpreter is
