@@ -1,5 +1,6 @@
-"""Match and Keep's solver by default in the bridge's played run (`sts_bridge.launch`, `sts_bridge.shadow`), never in
-training: the engine's default is the rule, and ``--no-match-solver`` gives the rule back to the bridge."""
+"""Match and Keep's solver always in the bridge's played run (`sts_bridge.launch`, `sts_bridge.agent`, `sts_bridge.shadow`),
+never in training: the engine's default is the rule, and the mod refuses, naming what is missing, where the solver cannot
+run (no switch back to the rule)."""
 
 from pathlib import Path
 
@@ -37,23 +38,41 @@ def test_training_plays_the_rule():
     assert not [p for p in trainer.rglob("*.py") if "match_game_solver" in p.read_text()]
 
 
-def test_launch_and_batch_default_on_where_it_can_run_with_both_switches(monkeypatch):
-    assert launch.parse_args(["--seed-long", "5"]).match_solver is None
-    assert launch.parse_args(["--seed-long", "5", "--match-solver"]).match_solver is True
-    assert launch.parse_args(["--seed-long", "5", "--no-match-solver"]).match_solver is False
-    seen = []
-    monkeypatch.setattr(launch, "main", lambda argv: seen.append(argv) or 2)
-    batch.main(["--n", "1", "--policy", "random"])
-    batch.main(["--n", "1", "--policy", "random", "--match-solver"])
-    batch.main(["--n", "1", "--policy", "random", "--no-match-solver"])
-    flags = [[a for a in argv if a.endswith("match-solver")] for argv in seen]
-    assert flags == [[], ["--match-solver"], ["--no-match-solver"]]
+def test_launch_and_batch_have_no_switch_back_to_the_rule(capsys):
+    for flag in ("--match-solver", "--no-match-solver"):
+        with pytest.raises(SystemExit):
+            launch.parse_args(["--seed-long", "5", flag])
+        with pytest.raises(SystemExit):
+            batch.main(["--n", "1", "--policy", "random", flag])
 
 
-def test_launch_refuses_a_missing_w_export_naming_the_off_switch(tmp_path):
-    with pytest.raises(SystemExit, match="--no-match-solver"):
+def test_launch_refuses_a_missing_w_export_naming_it(tmp_path):
+    with pytest.raises(SystemExit, match="no W export at .*w_p3c10") as e:
         launch.match_solver_path(None, None, str(tmp_path / "model"), "random", 20, "none", True, "ironclad",
                                  root=tmp_path)
+    assert "rule" not in str(e.value)
+
+
+def test_launch_main_refuses_instead_of_playing_the_rule(monkeypatch, capsys):
+    def missing(*a, **k):
+        raise SystemExit("Match and Keep's solver: no W export at models/w_p3c10")
+
+    monkeypatch.setattr(launch, "match_solver_path", missing)
+    launched = []
+    monkeypatch.setattr(launch.subprocess, "Popen", lambda *a, **k: launched.append(a) or pytest.fail("launched"))
+    assert launch.main(["--seed-long", "5", "--policy", "random", "--no-hud", "--w-model", "none"]) == 2
+    assert "no W export" in capsys.readouterr().out and not launched
+
+
+def test_a_shadow_job_without_a_w_export_is_refused(tmp_path):
+    from sts_bridge.agent import run_shadow
+
+    job = {"mode": "shadow", "seed": "5", "seed_long": 5, "ascension": 20, "policy": "random", "policy_seed": 5,
+           "fps": 60, "pause": 0, "out": str(tmp_path), "predict": False}
+    r = run_shadow(job, None)
+    assert r["ok"] is False and r["class"] == "match_solver" and 'job["match_solver"]' in r["why"]
+    r = run_shadow({**job, "match_solver": str(tmp_path / "absent")}, None)
+    assert r["ok"] is False and r["class"] == "match_solver" and "absent" in r["why"]
 
 
 def test_an_engine_without_the_solver_is_refused(monkeypatch):
@@ -62,8 +81,8 @@ def test_an_engine_without_the_solver_is_refused(monkeypatch):
 
     monkeypatch.setattr(shadow, "EnvEpisode", OldEpisode)
     why = match_solver_refusal(env_config(20))
-    assert "set_match_values" in why and "--no-match-solver" in why
-    with pytest.raises(RuntimeError, match="--no-match-solver"):
+    assert "set_match_values" in why and "rule" not in why
+    with pytest.raises(RuntimeError, match="set_match_values"):
         with_match_solver(env_config(20))
 
 
@@ -94,12 +113,12 @@ def test_the_played_run_sets_the_table_before_the_first_flip_and_replays_it():
     for k, v in sh.env.observation().items():
         assert np.array_equal(rebuilt.observation()[k], v), k
     bare = EnvEpisode(sh.cfg, sh.seed_u64)
-    with pytest.raises(BaseException, match="Match and Keep"):
+    with pytest.raises(BaseException, match="no value table was set .*set_match_values"):
         for a in sh.actions:
             bare.step(a)
 
 
-def test_off_plays_the_rule():
+def test_a_shadow_without_a_solver_outside_the_mod_plays_the_rule():
     sh = play(MK_SEED, None)
     assert sh.match_sets == [] and sh.env.match_game_solver is False
     assert "match_game_solver" not in sh.cfg["sts"]

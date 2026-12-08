@@ -9,7 +9,7 @@ category by its pool's mean and a kept set by the sum of its cards; it refuses a
     tracker = MatchValues(wnet)                 # wnet: Net.load("models/w_p3c10")
     tracker.at_decision(env, obs, mask)         # at every decision reached: keeps the map copy, sets the table at the event
 
-The bridge's played episode runs it by default (`sts_bridge.shadow`, ``launch --no-match-solver`` off); training never does.
+The bridge's played episode always runs it (`sts_bridge.shadow`; ``launch`` refuses without a W); training never does.
 """
 
 from __future__ import annotations

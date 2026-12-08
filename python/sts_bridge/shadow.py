@@ -56,12 +56,14 @@ character)``), and ``Shadow.character`` names it. The real game is started as th
 branch ``mc/bridge-chars``): a network's class is its export's (``agent.json``'s ``env_config``), a random policy's
 the job's (`with_character`, ``launch --character``).
 
-**Match and Keep's solver** (``match_solver``, a W network; ``launch``'s default since 2026-12-05, off with
-``--no-match-solver``): the env runs ``sts.match_game_solver`` (the engine's ``match_game`` module: an expectimax over the
-board's public belief in place of the lowest-position rule) and `MatchValues` sets each event's value table on arrival at
-the event's first decision (the map click's afterstate, before the first flip), recorded in ``match_sets`` and replayed
-by `rebuild_env` as the other sets are. Training plays the rule: its configs leave the key out (the env's default,
-false), and the bridge's lookahead copies (`match_values.no_match_solver`) play the rule too, holding no table for a later event.
+**Match and Keep's solver** (``match_solver``, a W network; the mod's played run always has one: ``launch`` refuses
+without it, and `agent.run_shadow` refuses a job without it): the env runs ``sts.match_game_solver`` (the engine's
+``match_game`` module: an expectimax over the board's public belief in place of the lowest-position rule) and
+`MatchValues` sets each event's value table on arrival at the event's first decision (the map click's afterstate,
+before the first flip), recorded in ``match_sets`` and replayed by `rebuild_env` as the other sets are. Training and
+evaluation play the rule: their configs leave the key out (the env's default, false), as does a `Shadow` built without
+``match_solver`` outside the mod; the bridge's lookahead copies (`match_values.no_match_solver`) play the rule too,
+holding no table for a later event.
 """
 
 from __future__ import annotations
@@ -158,7 +160,7 @@ def match_solver_refusal(cfg: dict) -> str | None:
     missing = [n for n in ("set_match_values", "match_game_solver", "match_game_pools") if not hasattr(EnvEpisode, n)]
     if missing:
         return (f"the installed engine has no Match and Keep solver (EnvEpisode lacks {', '.join(missing)}): rebuild the "
-                "engine from this checkout (README.md, \"Building from source\") or play by the rule (--no-match-solver)")
+                "engine from this checkout (README.md, \"Building from source\")")
     sts = cfg.get("sts") or {}
     if sts.get("match_game_auto") is False:
         return "the config plays Match and Keep's picks itself (sts.match_game_auto false): the solver drives the auto-steps"
