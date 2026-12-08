@@ -7,7 +7,7 @@
 use std::fmt;
 use std::sync::OnceLock;
 
-use crate::canonical::dump::{OrphanRegistry, dump};
+use crate::canonical::dump::{Ordinals, OrphanRegistry, dump};
 use crate::canonical::json::{Value, fnv1a64, hash_hex};
 use crate::content::ContentMask;
 use crate::export_line::RunStart;
@@ -147,6 +147,9 @@ pub struct Episode {
     registry: OrphanRegistry,
     step: u64,
     last: StepResult,
+    /// The current decision was settled by [`Episode::act_lean`]: `last.state` is not written
+    /// yet ([`Episode::ensure_state`] writes it).
+    state_pending: bool,
 }
 
 impl Episode {
@@ -272,6 +275,7 @@ impl Episode {
         let mut e = Episode {
             game: loaded.game,
             registry,
+            state_pending: false,
             step: 0,
             last: StepResult {
                 step: 0,
@@ -312,6 +316,7 @@ impl Episode {
         let mut e = Episode {
             game,
             registry: OrphanRegistry::new(),
+            state_pending: false,
             step: 0,
             last: StepResult {
                 step: 0,
@@ -329,6 +334,12 @@ impl Episode {
     }
 
     fn settle(&mut self) -> Result<(), EpisodeError> {
+        self.settle_with(true)
+    }
+
+    /// Settles to the next decision; without `with_state`, the dump point updates the orphan
+    /// registry ([`OrphanRegistry::observe`]) and the state is left unwritten.
+    fn settle_with(&mut self, with_state: bool) -> Result<(), EpisodeError> {
         let d = settle::run_until_decision(&mut self.game);
         let (kind, outcome) = match d {
             Decision::Terminal(o) => (DecisionKind::Terminal, Some(o)),
@@ -340,7 +351,13 @@ impl Episode {
         } else {
             input::legal_strings(&self.game)
         };
-        let state = dump(&self.game, &mut self.registry);
+        let state = if with_state {
+            dump(&self.game, &mut self.registry)
+        } else {
+            self.registry.observe(&self.game);
+            Value::Null
+        };
+        self.state_pending = !with_state;
         self.last = StepResult {
             step: self.step,
             kind,
@@ -359,6 +376,28 @@ impl Episode {
     pub fn redump(&mut self) {
         self.last.state = dump(&self.game, &mut self.registry);
         self.last.hash = OnceLock::new();
+        self.state_pending = false;
+    }
+
+    /// Writes the current decision's state after [`Self::act_lean`] (a no-op otherwise): the
+    /// state [`Self::act`] would have written, byte for byte, since the registry was updated at
+    /// the dump point as a dump updates it.
+    pub fn ensure_state(&mut self) {
+        if self.state_pending {
+            self.redump();
+        }
+    }
+
+    /// Whether the current state is unwritten ([`Self::act_lean`]): `last().state` is then
+    /// `null` and `last().hash()` is not the state's until [`Self::ensure_state`].
+    pub fn state_pending(&self) -> bool {
+        self.state_pending
+    }
+
+    /// The card ordinals of the current decision: the numbering its state has (or would have),
+    /// for readers of `game` that name cards as the state does.
+    pub fn ordinals(&self) -> Ordinals {
+        Ordinals::of(&self.game, &self.registry)
     }
 
     /// Re-reads the current decision after the caller changed the game in place in a way that can
@@ -384,6 +423,17 @@ impl Episode {
 
     /// The `act` command: one input from the current legal list, byte for byte, then settle.
     pub fn act(&mut self, input: &str) -> Result<&StepResult, EpisodeError> {
+        self.act_with(input, true)
+    }
+
+    /// [`Self::act`] without writing the new decision's state, for a reader of `game` itself
+    /// (with [`Self::ordinals`]): the decision, its legal inputs and the traces are as `act`'s;
+    /// [`Self::ensure_state`] writes the state when it is wanted after all.
+    pub fn act_lean(&mut self, input: &str) -> Result<&StepResult, EpisodeError> {
+        self.act_with(input, false)
+    }
+
+    fn act_with(&mut self, input: &str, with_state: bool) -> Result<&StepResult, EpisodeError> {
         if self.is_over() {
             return Err(EpisodeError::NoEpisode);
         }
@@ -396,7 +446,7 @@ impl Episode {
         input::apply_input(&mut self.game, parsed)
             .map_err(|_| EpisodeError::IllegalInput(input.to_string()))?;
         self.step += 1;
-        self.settle()?;
+        self.settle_with(with_state)?;
         Ok(&self.last)
     }
 }

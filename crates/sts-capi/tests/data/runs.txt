@@ -1,0 +1,6464 @@
+seed -9220148561143166515
+opt 0
+opt 2
+opt 0
+opt 3
+play 1 tn
+play 1 t0
+play 2 t0
+end
+play 4 t0
+play 3 t0
+end
+play 1 t0
+play 3 tn
+play 0 tn
+end
+play 3 t0
+play 1 tn
+play 2 tn
+end
+play 3 t0
+play 0 t0
+opt 0
+confirm
+opt 0
+play 4 tn
+play 3 t0
+play 2 t0
+end
+play 0 t0
+play 0 t0
+end
+play 0 t0
+play 1 tn
+end
+play 3 t0
+play 3 t0
+opt 0
+opt 0
+pick choice 0
+confirm
+opt 0
+opt 0
+opt 0
+opt 0
+opt 0
+opt 9
+opt 0
+opt 4
+opt 10
+pick grid 10
+confirm
+opt 8
+skip
+confirm
+opt 0
+pick choice 2
+play 0 t0
+play 0 tn
+end
+play 0 t1
+play 1 t1
+play 2 t1
+opt 0
+opt 0
+opt 0
+pick choice 1
+confirm
+opt 0
+opt 1
+pick grid 11
+confirm
+confirm
+opt 0
+pick choice 1
+play 1 tn
+pick choice 2
+play 2 t0
+play 0 t0
+end
+play 3 t0
+play 3 t0
+end
+play 2 tn
+play 4 t0
+play 1 tn
+play 0 tn
+end
+play 4 t0
+potion 0 t0
+opt 0
+opt 1
+opt 0
+opt 0
+pick choice 0
+confirm
+opt 0
+opt 0
+skip
+confirm
+opt 0
+opt 0
+opt 0
+confirm
+opt 0
+pick choice 2
+play 1 tn
+pick choice 2
+play 0 t2
+play 4 t0
+end
+play 0 tn
+end
+play 0 tn
+play 1 t1
+play 2 t1
+end
+play 4 tn
+play 3 t1
+opt 0
+opt 1
+skip
+discard_potion 0
+opt 0
+confirm
+opt 0
+pick choice 1
+play 2 tn
+pick choice 0
+play 1 t0
+play 4 tn
+end
+play 4 t0
+play 2 tn
+end
+play 4 t1
+play 2 tn
+play 3 t1
+play 2 t1
+play 1 tn
+end
+play 3 tn
+play 3 t1
+play 2 t1
+end
+play 1 t1
+opt 0
+opt 1
+pick choice 1
+discard_potion 0
+opt 0
+confirm
+opt 0
+pick choice 2
+play 0 t2
+play 1 t2
+potion 0 tn
+potion 0 tn
+pick choice 1
+play 6 tn
+play 5 tn
+pick choice 2
+play 5 tn
+play 0 t2
+end
+play 4 tn
+play 2 t2
+end
+play 3 tn
+play 1 tn
+play 0 t0
+play 1 t0
+end
+play 2 tn
+play 1 t1
+play 2 t1
+end
+play 2 t1
+opt 0
+opt 2
+opt 2
+pick choice 2
+opt 0
+opt 0
+confirm
+opt 1
+opt 0
+opt 0
+confirm
+opt 0
+pick choice 1
+play 0 tn
+play 0 t0
+play 0 tn
+play 3 tn
+play 1 t0
+play 2 t0
+end
+play 2 tn
+play 3 t0
+end
+play 2 t0
+play 3 t0
+play 0 tn
+end
+play 4 t0
+play 4 t0
+opt 0
+opt 1
+pick choice 1
+opt 0
+confirm
+opt 0
+opt 1
+pick grid 14
+confirm
+confirm
+opt 0
+pick choice 0
+play 0 t0
+play 0 t0
+end
+potion 0 tn
+pick choice 1
+play 1 tn
+play 4 tn
+play 0 t0
+play 0 tn
+end
+play 0 tn
+play 3 tn
+play 4 t0
+end
+play 1 tn
+pick choice 0
+play 4 tn
+pick grid 5
+play 1 tn
+play 3 t0
+play 0 t0
+play 0 t0
+play 0 tn
+end
+play 0 t0
+play 2 t0
+play 1 t0
+end
+play 1 tn
+play 2 t0
+play 3 tn
+end
+play 2 tn
+play 2 tn
+play 3 t0
+play 3 tn
+end
+play 4 t0
+play 3 t0
+play 3 tn
+play 1 tn
+play 5 t0
+end
+play 3 t0
+play 1 t0
+play 3 t0
+end
+play 2 t0
+play 5 t0
+play 0 t0
+end
+play 1 tn
+play 3 t0
+play 4 tn
+end
+play 0 tn
+play 0 t0
+play 4 tn
+end
+play 3 t0
+play 3 tn
+play 3 tn
+play 1 tn
+end
+play 0 t0
+play 4 t0
+play 4 t0
+opt 0
+opt 0
+opt 0
+pick choice 1
+confirm
+opt 0
+opt 2
+confirm
+opt 2
+pick choice 1
+play 4 tn
+play 4 tn
+play 0 t0
+play 4 t0
+end
+potion 0 tn
+play 5 t0
+play 3 t0
+opt 0
+opt 0
+confirm
+opt 0
+opt 0
+opt 0
+opt 0
+opt 1
+opt 0
+opt 0
+pick choice 2
+play 2 tn
+play 1 t0
+opt 0
+opt 0
+pick choice 2
+confirm
+opt 0
+opt 0
+opt 13
+pick grid 0
+confirm
+skip
+confirm
+opt 0
+opt 0
+pick grid 16
+confirm
+confirm
+opt 0
+pick choice 1
+play 0 tn
+pick grid 0
+play 5 t2
+play 1 t2
+play 2 t2
+play 1 t0
+end
+play 1 tn
+play 3 tn
+pick hand 3
+confirm
+play 4 tn
+pick choice 0
+play 5 tn
+pick hand 3
+confirm
+play 2 tn
+play 2 t0
+play 2 t0
+play 0 tn
+end
+play 0 tn
+play 2 t0
+play 0 t0
+play 1 t1
+play 1 tn
+pick hand 0
+confirm
+play 2 t1
+end
+play 0 t1
+play 3 tn
+end
+play 3 tn
+pick hand 0
+confirm
+play 3 t1
+play 0 t1
+play 0 t1
+opt 0
+opt 0
+confirm
+opt 0
+opt 1
+confirm
+opt 1
+opt 0
+opt 0
+opt 0
+confirm
+opt 1
+pick choice 2
+play 0 tn
+pick choice 0
+potion 0 tn
+play 2 tn
+play 5 tn
+pick choice 0
+play 4 t0
+play 4 t0
+play 0 t0
+end
+play 1 tn
+pick choice 2
+play 4 tn
+play 2 tn
+pick hand 2
+confirm
+play 1 tn
+play 2 tn
+play 0 tn
+play 1 t0
+play 0 t0
+end
+play 4 t0
+play 2 t0
+play 4 t0
+opt 0
+opt 0
+opt 0
+pick choice 0
+confirm
+opt 0
+pick choice 1
+play 2 tn
+play 1 t0
+play 0 tn
+pick hand 6
+confirm
+play 4 t0
+end
+play 1 tn
+play 4 t0
+play 0 t0
+play 1 tn
+play 1 t0
+play 0 t0
+play 0 tn
+pick choice 0
+play 0 tn
+end
+play 2 tn
+pick hand 0
+confirm
+play 5 tn
+play 1 tn
+play 4 t0
+play 2 tn
+play 3 tn
+play 2 t0
+play 1 t0
+end
+play 0 t0
+play 4 tn
+pick grid 7
+play 5 t0
+opt 0
+opt 0
+opt 1
+pick choice 0
+discard_potion 0
+opt 0
+confirm
+opt 1
+opt 1
+pick grid 0
+pick grid 1
+opt 0
+opt 0
+pick choice 1
+play 0 tn
+pick hand 0
+confirm
+potion 0 tn
+play 1 t2
+play 3 t2
+play 3 tn
+pick choice 2
+play 4 tn
+pick hand 4
+confirm
+play 1 tn
+play 0 tn
+end
+play 4 t0
+play 0 t0
+play 3 t0
+play 3 tn
+end
+play 2 tn
+pick hand 2
+confirm
+play 4 t1
+play 3 t1
+play 3 t1
+play 2 tn
+end
+play 0 tn
+pick grid 1
+play 4 tn
+pick choice 1
+play 4 t1
+play 1 tn
+play 0 tn
+end
+play 4 t1
+opt 0
+opt 0
+confirm
+opt 0
+opt 0
+opt 0
+confirm
+opt 0
+opt 0
+pick grid 12
+confirm
+confirm
+opt 0
+pick choice 1
+play 2 tn
+play 4 tn
+pick choice 0
+play 7 t0
+play 5 t0
+play 0 t0
+play 0 tn
+play 0 t0
+end
+play 2 t1
+play 2 tn
+pick hand 4
+confirm
+play 4 tn
+pick hand 2
+confirm
+play 4 tn
+end
+play 1 t1
+play 5 tn
+pick hand 3
+confirm
+play 4 tn
+play 0 tn
+play 5 tn
+play 5 tn
+play 5 tn
+play 4 tn
+pick grid 4
+play 1 t2
+play 0 tn
+pick hand 0
+confirm
+play 2 t2
+play 1 t2
+play 3 tn
+play 1 tn
+pick hand 1
+confirm
+play 1 tn
+pick hand 0
+confirm
+play 2 t2
+play 2 t2
+play 2 t2
+end
+play 2 tn
+play 4 tn
+pick hand 2
+confirm
+play 4 t2
+play 4 t2
+play 5 tn
+pick hand 3
+confirm
+play 2 t2
+play 5 t2
+play 2 t2
+play 0 tn
+play 2 t2
+play 0 t2
+play 2 t2
+opt 0
+opt 0
+pick choice 0
+confirm
+opt 0
+opt 1
+confirm
+opt 0
+pick choice 0
+play 2 tn
+play 0 tn
+pick grid 1
+play 2 t0
+play 0 tn
+play 2 t2
+end
+play 1 t2
+play 1 tn
+play 4 t2
+end
+play 3 tn
+play 3 t1
+end
+play 3 tn
+play 1 tn
+pick hand 2
+confirm
+play 0 tn
+play 4 t1
+end
+play 4 tn
+play 2 tn
+pick choice 2
+play 1 tn
+play 3 t1
+opt 0
+opt 0
+pick choice 1
+confirm
+opt 0
+pick choice 1
+play 0 tn
+pick grid 6
+play 0 tn
+pick hand 2
+confirm
+play 3 tn
+play 1 t0
+opt 0
+opt 0
+opt 0
+pick choice 0
+confirm
+opt 0
+opt 0
+opt 13
+pick grid 0
+confirm
+skip
+confirm
+opt 1
+opt 0
+opt 2
+opt 0
+opt 0
+opt 0
+opt 0
+pick grid 0
+confirm
+opt 0
+opt 0
+pick choice 1
+play 2 tn
+play 7 tn
+pick choice 0
+play 1 tn
+pick hand 4
+confirm
+play 0 t0
+play 7 tn
+play 6 t0
+play 5 tn
+pick hand 5
+confirm
+play 4 t0
+play 7 tn
+pick hand 5
+confirm
+play 9 tn
+end
+play 4 tn
+pick hand 4
+confirm
+play 3 t0
+play 7 tn
+play 2 t0
+play 3 t0
+play 3 tn
+pick hand 4
+confirm
+play 2 t0
+play 6 t0
+play 3 t0
+play 5 tn
+pick hand 3
+confirm
+play 7 t0
+play 6 t0
+play 6 t0
+play 3 tn
+play 6 t0
+play 6 t0
+play 6 t0
+play 6 t0
+play 4 tn
+pick hand 2
+confirm
+play 7 t0
+play 4 t0
+play 4 t0
+play 3 tn
+pick hand 3
+confirm
+play 4 t0
+play 5 t0
+opt 0
+opt 0
+opt 0
+pick choice 2
+confirm
+opt 0
+opt 0
+pick grid 11
+confirm
+confirm
+opt 0
+pick choice 0
+play 5 t0
+play 0 t0
+play 2 tn
+play 0 tn
+end
+play 3 tn
+play 5 tn
+play 2 tn
+pick choice 2
+play 1 t0
+play 2 t0
+end
+play 2 tn
+play 1 t0
+play 5 tn
+pick hand 2
+confirm
+play 7 t0
+end
+play 7 tn
+play 2 tn
+play 3 t0
+play 5 t0
+play 1 tn
+pick hand 3
+confirm
+play 1 tn
+play 1 tn
+end
+play 2 tn
+play 5 tn
+pick grid 0
+play 7 tn
+pick choice 2
+play 8 t0
+play 3 tn
+play 8 tn
+pick hand 0
+confirm
+play 7 t0
+play 6 t0
+play 5 tn
+play 2 t0
+end
+play 0 tn
+play 2 tn
+pick hand 3
+confirm
+play 4 t0
+play 0 t0
+potion 0 tn
+play 0 t0
+play 0 t0
+play 3 tn
+end
+play 4 tn
+play 2 t0
+play 3 t0
+play 1 t0
+opt 0
+opt 1
+opt 1
+pick choice 2
+opt 0
+confirm
+opt 1
+opt 0
+opt 0
+opt 1
+confirm
+opt 0
+pick choice 1
+potion 0 tn
+pick choice 2
+play 4 t0
+play 5 t0
+play 0 t0
+play 0 tn
+play 1 tn
+end
+play 4 t2
+play 3 tn
+play 5 tn
+pick hand 3
+confirm
+play 0 tn
+end
+play 4 tn
+play 0 tn
+play 7 t0
+play 8 tn
+play 0 t1
+play 0 t0
+play 0 t2
+end
+play 4 t2
+play 2 tn
+pick choice 1
+play 4 tn
+pick grid 3
+play 4 t0
+play 4 tn
+pick choice 0
+play 5 tn
+play 2 tn
+end
+play 4 tn
+play 4 tn
+pick hand 2
+confirm
+play 5 tn
+pick hand 3
+confirm
+play 7 t1
+play 3 t1
+opt 0
+opt 0
+opt 0
+confirm
+opt 0
+opt 0
+opt 0
+opt 0
+confirm
+opt 0
+pick choice 1
+play 1 tn
+play 2 t0
+end
+play 4 tn
+play 2 tn
+pick choice 2
+play 7 tn
+play 2 tn
+pick hand 2
+confirm
+play 9 t4
+play 7 tn
+play 8 tn
+play 9 t2
+play 0 t2
+play 7 t3
+play 6 tn
+pick hand 2
+confirm
+play 5 tn
+pick hand 5
+confirm
+play 9 t2
+play 1 t0
+play 9 t2
+play 8 tn
+pick hand 3
+confirm
+play 7 t2
+play 8 t2
+end
+play 5 t0
+play 5 tn
+play 4 t2
+play 6 tn
+play 2 t2
+play 1 tn
+pick hand 6
+confirm
+play 9 t2
+play 2 t2
+play 1 t2
+opt 0
+opt 0
+opt 0
+pick choice 2
+confirm
+opt 1
+opt 2
+opt 0
+opt 0
+skip
+confirm
+opt 0
+opt 2
+confirm
+opt 0
+pick choice 1
+play 3 tn
+play 7 tn
+play 6 tn
+play 1 tn
+play 0 tn
+play 2 tn
+pick hand 0
+confirm
+play 4 t0
+play 2 t0
+end
+play 5 tn
+play 1 tn
+pick grid 0
+play 6 tn
+pick hand 5
+confirm
+play 6 t0
+play 0 tn
+play 4 tn
+pick hand 3
+confirm
+play 5 tn
+play 3 t0
+play 2 tn
+play 3 tn
+pick hand 4
+confirm
+play 4 t0
+play 1 t0
+play 2 tn
+pick choice 0
+play 7 tn
+pick hand 5
+confirm
+play 3 tn
+play 5 tn
+play 4 tn
+pick hand 1
+confirm
+play 4 tn
+play 0 tn
+pick hand 3
+confirm
+play 1 tn
+play 8 tn
+play 0 t0
+play 2 tn
+pick hand 2
+confirm
+play 8 tn
+pick hand 6
+confirm
+play 6 tn
+pick hand 3
+confirm
+play 5 tn
+play 6 t0
+play 6 tn
+pick hand 7
+confirm
+end
+end
+play 2 tn
+pick hand 3
+confirm
+play 7 tn
+pick hand 5
+confirm
+play 6 tn
+play 6 tn
+pick hand 1
+confirm
+play 9 tn
+pick hand 7
+confirm
+play 9 tn
+play 7 tn
+pick hand 7
+confirm
+play 6 t0
+play 7 tn
+play 2 t0
+play 1 tn
+play 8 tn
+pick hand 6
+confirm
+play 3 tn
+pick hand 3
+confirm
+play 0 tn
+play 0 tn
+play 7 t0
+play 0 tn
+pick hand 0
+confirm
+play 9 t0
+play 7 tn
+pick hand 3
+confirm
+play 8 tn
+pick hand 3
+confirm
+play 6 tn
+play 8 t0
+play 4 t0
+play 9 t0
+confirm
+pick choice 2
+play 5 t1
+play 2 tn
+play 6 tn
+play 4 tn
+pick hand 1
+confirm
+play 6 tn
+play 8 tn
+play 4 tn
+pick hand 6
+confirm
+play 4 tn
+play 5 t1
+end
+play 1 tn
+play 1 tn
+pick hand 0
+confirm
+play 3 t2
+play 3 t0
+end
+play 6 tn
+play 2 t2
+play 2 t0
+play 5 t1
+play 8 tn
+pick hand 4
+confirm
+play 4 tn
+play 2 tn
+pick hand 8
+confirm
+play 8 t2
+end
+play 0 tn
+play 2 tn
+pick hand 3
+confirm
+play 8 tn
+pick hand 3
+confirm
+play 7 t2
+play 0 tn
+pick hand 6
+confirm
+play 8 t2
+play 7 tn
+pick hand 1
+confirm
+play 8 t2
+play 0 tn
+play 5 tn
+pick hand 1
+confirm
+play 6 t2
+play 8 tn
+pick hand 0
+confirm
+play 7 t2
+play 1 t2
+play 7 t2
+end
+play 3 t2
+play 3 t2
+end
+play 4 tn
+pick hand 0
+confirm
+play 6 tn
+play 3 t2
+play 3 t2
+play 3 tn
+pick hand 5
+confirm
+play 5 tn
+play 5 t2
+play 6 tn
+pick hand 4
+confirm
+play 8 t2
+play 1 tn
+play 7 tn
+pick hand 5
+confirm
+play 6 t2
+play 7 tn
+pick hand 4
+confirm
+play 6 t2
+end
+play 2 t2
+play 0 tn
+pick hand 1
+confirm
+play 3 t2
+confirm
+opt 0
+opt 0
+opt 0
+opt 0
+opt 0
+opt 0
+pick grid 7
+confirm
+confirm
+opt 0
+opt 0
+opt 7
+opt 10
+opt 0
+skip
+confirm
+opt 0
+pick choice 1
+play 2 tn
+pick hand 3
+confirm
+play 2 tn
+pick hand 5
+confirm
+play 6 tn
+play 1 tn
+play 1 t0
+end
+play 8 t0
+play 2 tn
+play 1 tn
+pick hand 3
+confirm
+play 4 tn
+play 5 tn
+play 4 t1
+play 6 tn
+pick hand 2
+confirm
+play 7 t1
+play 7 tn
+pick choice 0
+play 2 tn
+play 8 t1
+play 6 t1
+play 1 t1
+opt 0
+discard_potion 0
+opt 1
+opt 0
+opt 0
+pick choice 0
+confirm
+opt 0
+pick choice 2
+play 0 tn
+play 0 tn
+end
+potion 0 tn
+play 0 tn
+play 3 tn
+play 0 tn
+end
+play 0 tn
+play 4 tn
+play 5 tn
+play 5 tn
+play 6 tn
+pick hand 1
+confirm
+play 6 tn
+play 4 t0
+play 2 tn
+play 2 t0
+play 1 tn
+play 4 t0
+play 6 tn
+play 6 tn
+play 5 tn
+pick hand 3
+confirm
+play 9 tn
+end
+end
+play 0 tn
+play 3 tn
+play 0 t0
+play 0 tn
+pick hand 1
+confirm
+play 4 tn
+play 8 t0
+play 4 tn
+pick grid 18
+play 8 tn
+play 8 tn
+pick hand 5
+confirm
+play 8 tn
+play 9 t0
+end
+play 2 tn
+play 5 tn
+play 2 tn
+play 1 t0
+play 3 tn
+play 2 t0
+play 3 tn
+play 3 tn
+play 7 t0
+end
+end
+play 0 tn
+play 3 tn
+play 4 tn
+play 5 tn
+play 3 t0
+play 1 t0
+play 0 tn
+play 3 tn
+play 3 tn
+play 3 tn
+end
+play 2 tn
+play 1 tn
+play 3 tn
+play 3 tn
+play 3 tn
+play 3 tn
+play 2 tn
+play 1 t0
+confirm
+seed -9219725815816257499
+opt 0
+opt 2
+opt 0
+opt 0
+play 4 t0
+play 0 t0
+end
+play 7 t0
+play 0 t0
+play 1 tn
+end
+play 3 t0
+play 0 t0
+play 3 t0
+opt 0
+opt 0
+opt 0
+pick choice 2
+confirm
+opt 0
+play 4 tn
+pick hand 0
+confirm
+play 3 t1
+play 0 tn
+end
+play 7 tn
+pick hand 3
+confirm
+play 2 tn
+play 3 tn
+end
+play 5 t0
+play 1 t1
+play 2 t1
+end
+play 1 t0
+play 1 t0
+opt 0
+confirm
+opt 0
+play 2 tn
+play 0 t0
+play 1 t0
+end
+play 3 tn
+pick hand 5
+confirm
+play 5 t0
+play 0 tn
+end
+play 6 t0
+play 0 t0
+play 2 t0
+end
+play 1 t0
+play 0 t0
+opt 0
+opt 0
+pick choice 0
+confirm
+opt 0
+play 2 t0
+play 1 tn
+end
+play 5 tn
+pick hand 2
+confirm
+play 5 tn
+play 0 t0
+end
+play 6 tn
+play 0 t0
+play 0 t0
+end
+play 4 tn
+play 6 tn
+pick hand 0
+confirm
+play 6 t0
+end
+play 1 t0
+play 5 tn
+play 0 tn
+end
+play 7 tn
+play 3 tn
+play 0 t0
+end
+play 7 t0
+opt 0
+opt 0
+opt 0
+pick choice 2
+confirm
+opt 0
+play 0 tn
+play 0 t4
+play 0 t4
+end
+play 1 tn
+pick hand 4
+confirm
+play 5 tn
+play 0 tn
+end
+play 5 tn
+play 1 tn
+pick hand 4
+confirm
+play 5 t2
+end
+play 5 tn
+play 7 tn
+play 0 t2
+play 3 t2
+end
+play 2 t0
+play 3 t0
+end
+play 2 t3
+play 0 t1
+play 0 t3
+play 2 t1
+opt 0
+opt 0
+pick choice 2
+confirm
+opt 0
+opt 1
+pick grid 10
+confirm
+confirm
+opt 0
+potion 0 tn
+play 4 tn
+play 1 t2
+play 2 t2
+end
+play 0 tn
+potion 1 tn
+play 3 t2
+play 3 t2
+play 0 tn
+end
+play 2 tn
+play 3 t1
+play 1 t1
+end
+play 5 tn
+play 3 tn
+end
+play 3 tn
+play 3 tn
+play 3 t1
+end
+play 2 tn
+play 3 t0
+play 5 t0
+play 2 t0
+end
+play 0 tn
+play 0 tn
+end
+play 4 t0
+opt 0
+opt 0
+opt 0
+opt 0
+pick choice 2
+confirm
+opt 0
+opt 0
+opt 0
+opt 1
+skip
+confirm
+opt 1
+opt 0
+opt 0
+confirm
+opt 0
+opt 0
+pick grid 0
+confirm
+opt 0
+opt 2
+opt 1
+pick grid 11
+confirm
+confirm
+opt 0
+play 1 tn
+pick hand 3
+confirm
+play 2 tn
+play 1 tn
+end
+play 7 tn
+play 6 tn
+end
+play 2 tn
+play 7 t0
+end
+play 5 tn
+play 3 tn
+play 4 tn
+end
+play 3 tn
+play 1 tn
+play 2 tn
+end
+play 7 t0
+play 3 t0
+play 0 t0
+end
+play 0 t0
+play 2 t0
+opt 0
+opt 0
+opt 0
+pick choice 2
+confirm
+opt 0
+play 1 tn
+play 2 tn
+pick hand 1
+confirm
+play 4 t0
+end
+play 1 tn
+play 5 tn
+play 0 tn
+end
+play 4 tn
+play 5 tn
+play 5 tn
+end
+play 1 tn
+pick hand 2
+confirm
+play 1 t0
+play 6 t0
+end
+play 6 t1
+play 1 t1
+play 0 t1
+opt 0
+opt 0
+pick choice 0
+confirm
+opt 0
+play 4 t0
+play 2 t0
+play 0 t0
+end
+play 7 tn
+play 2 tn
+play 2 tn
+end
+play 5 tn
+play 2 tn
+play 3 t0
+play 4 t0
+play 0 t0
+end
+play 0 t0
+play 0 tn
+end
+play 0 tn
+play 4 tn
+pick hand 1
+confirm
+play 6 tn
+end
+play 3 tn
+play 6 tn
+play 5 tn
+end
+play 3 tn
+play 6 t2
+play 4 t2
+play 3 t0
+opt 0
+opt 0
+opt 0
+skip
+confirm
+opt 0
+opt 1
+pick grid 15
+confirm
+confirm
+opt 0
+play 4 tn
+play 3 tn
+end
+play 6 tn
+play 5 tn
+pick hand 1
+confirm
+play 0 t0
+end
+play 3 tn
+play 5 tn
+play 0 tn
+end
+play 3 tn
+end
+play 1 t0
+end
+play 4 tn
+play 1 tn
+play 1 t0
+end
+play 3 tn
+pick hand 1
+confirm
+play 7 tn
+play 8 tn
+end
+play 0 tn
+play 5 t0
+play 6 tn
+end
+play 0 tn
+play 1 tn
+play 4 tn
+end
+play 4 tn
+play 2 tn
+play 5 t0
+play 0 t6
+end
+play 3 tn
+play 2 tn
+play 2 t3
+play 0 t2
+opt 0
+opt 0
+opt 0
+pick choice 2
+confirm
+opt 0
+opt 0
+opt 0
+opt 1
+skip
+discard_potion 1
+opt 0
+skip
+confirm
+opt 0
+play 3 tn
+play 1 tn
+pick hand 1
+confirm
+play 2 tn
+end
+potion 1 tn
+play 4 tn
+play 2 tn
+play 2 tn
+end
+play 0 t0
+play 6 t0
+end
+play 3 t0
+play 0 t0
+end
+opt 0
+opt 0
+opt 0
+opt 0
+pick choice 1
+confirm
+opt 1
+opt 0
+opt 0
+pick grid 1
+confirm
+opt 0
+play 4 t0
+play 2 t0
+play 2 tn
+end
+play 3 tn
+play 3 tn
+play 0 tn
+end
+play 8 tn
+play 5 t0
+play 2 tn
+pick hand 0
+confirm
+play 2 tn
+play 3 t0
+end
+play 3 tn
+play 2 tn
+play 4 t0
+end
+play 7 tn
+play 0 t0
+play 6 tn
+pick hand 3
+confirm
+end
+play 5 tn
+play 2 t0
+play 0 t0
+end
+play 7 tn
+play 0 tn
+play 7 t0
+end
+play 5 t0
+play 4 tn
+pick hand 0
+confirm
+play 4 t0
+end
+play 7 tn
+play 8 t0
+play 1 tn
+play 2 t0
+play 2 t0
+opt 0
+opt 1
+skip
+confirm
+opt 0
+play 3 tn
+play 2 t0
+end
+play 3 tn
+potion 0 tn
+pick grid 0
+play 8 tn
+play 3 tn
+play 6 tn
+play 4 t0
+end
+play 1 tn
+play 3 tn
+play 2 t0
+end
+play 6 tn
+play 3 t0
+play 5 t0
+play 1 t0
+play 3 t0
+end
+play 0 tn
+play 3 tn
+play 0 t0
+end
+play 4 t0
+play 5 tn
+end
+play 0 tn
+play 5 t0
+play 5 t0
+end
+play 0 t1
+play 5 t1
+end
+play 2 tn
+play 0 t1
+play 0 t1
+end
+play 0 t1
+play 6 tn
+play 0 t1
+play 4 tn
+play 3 t1
+opt 0
+opt 0
+pick choice 2
+confirm
+opt 1
+opt 0
+pick grid 6
+opt 0
+opt 0
+opt 1
+pick grid 17
+confirm
+confirm
+opt 0
+opt 0
+opt 0
+confirm
+opt 1
+play 1 tn
+play 3 tn
+play 4 tn
+pick hand 3
+confirm
+end
+potion 1 t0
+play 0 tn
+play 1 tn
+play 2 tn
+end
+play 3 tn
+play 4 tn
+play 5 tn
+end
+play 3 tn
+play 4 tn
+play 7 tn
+end
+play 4 t0
+play 0 tn
+pick hand 6
+confirm
+play 4 tn
+end
+play 7 tn
+play 0 t0
+play 7 t0
+end
+play 6 tn
+play 7 tn
+end
+play 9 tn
+play 8 tn
+pick hand 2
+confirm
+play 1 tn
+end
+play 6 tn
+play 7 tn
+play 0 t1
+end
+end
+play 0 tn
+play 6 tn
+pick hand 6
+confirm
+play 8 tn
+play 8 t1
+opt 0
+confirm
+opt 0
+opt 0
+opt 1
+confirm
+opt 0
+play 1 tn
+play 3 tn
+play 1 tn
+end
+play 2 tn
+play 0 tn
+play 4 t1
+play 2 t1
+end
+play 4 tn
+pick hand 2
+confirm
+play 0 tn
+play 3 tn
+end
+play 0 tn
+play 6 tn
+play 1 tn
+end
+play 3 tn
+play 1 tn
+play 1 tn
+end
+play 3 tn
+pick hand 0
+confirm
+play 2 tn
+end
+play 3 tn
+play 3 tn
+play 6 t0
+end
+play 5 tn
+play 0 t0
+opt 0
+confirm
+opt 1
+play 3 tn
+pick hand 2
+confirm
+play 2 tn
+end
+play 3 tn
+play 4 tn
+play 0 tn
+end
+play 1 tn
+play 3 tn
+play 1 t0
+play 4 t0
+play 0 t0
+end
+play 3 tn
+play 4 tn
+end
+play 1 t1
+play 6 t1
+play 4 t1
+play 0 t1
+play 2 tn
+end
+end
+play 2 tn
+play 1 tn
+pick hand 6
+confirm
+play 6 t1
+end
+play 4 t1
+play 1 t1
+end
+end
+play 5 t1
+play 6 t1
+end
+play 7 t1
+play 2 t1
+play 1 t1
+opt 0
+opt 0
+skip
+confirm
+opt 0
+play 2 tn
+end
+play 0 tn
+play 2 tn
+play 8 tn
+play 8 tn
+pick hand 6
+confirm
+play 1 tn
+end
+play 1 tn
+play 4 tn
+play 3 tn
+end
+play 4 tn
+play 3 tn
+play 5 tn
+end
+play 0 tn
+play 4 t0
+play 0 t0
+play 1 tn
+end
+play 0 tn
+pick hand 5
+confirm
+play 0 tn
+end
+play 6 tn
+play 4 tn
+play 0 t1
+opt 0
+opt 0
+confirm
+opt 1
+play 3 tn
+play 2 tn
+end
+play 4 tn
+play 4 tn
+play 6 tn
+end
+play 5 tn
+play 5 tn
+play 8 tn
+end
+play 6 tn
+play 5 tn
+end
+potion 0 tn
+pick hand 4
+pick hand 5
+pick hand 0
+pick hand 4
+pick hand 3
+confirm
+play 3 tn
+play 4 tn
+play 3 tn
+end
+play 3 t0
+play 2 t0
+play 4 tn
+opt 0
+opt 0
+confirm
+opt 1
+potion 0 tn
+play 0 tn
+pick hand 0
+confirm
+play 4 tn
+play 1 tn
+end
+play 3 tn
+play 3 tn
+play 0 tn
+play 3 t0
+play 1 t0
+play 2 tn
+end
+play 0 tn
+play 3 tn
+end
+play 1 tn
+play 6 t0
+play 1 t0
+end
+play 6 t1
+play 6 t1
+play 2 t1
+end
+play 4 t1
+play 5 t1
+play 4 tn
+pick hand 2
+confirm
+play 4 t1
+opt 0
+opt 0
+skip
+confirm
+opt 0
+opt 1
+pick grid 13
+confirm
+confirm
+opt 0
+play 2 tn
+end
+play 6 tn
+play 7 tn
+play 7 tn
+end
+play 1 tn
+play 6 tn
+pick hand 4
+confirm
+play 1 tn
+end
+play 0 tn
+play 6 tn
+play 4 tn
+end
+play 4 tn
+play 3 tn
+pick hand 3
+confirm
+play 1 tn
+end
+play 6 tn
+play 5 tn
+play 5 tn
+end
+play 2 tn
+pick hand 6
+confirm
+play 6 tn
+play 9 t0
+play 0 tn
+play 3 tn
+play 0 t0
+play 6 t0
+end
+play 2 tn
+play 5 tn
+play 6 tn
+end
+play 3 tn
+pick hand 2
+confirm
+play 9 tn
+play 5 tn
+play 2 t0
+play 8 tn
+play 5 t0
+end
+play 1 tn
+play 5 tn
+play 3 tn
+pick hand 6
+confirm
+end
+play 1 t0
+play 3 tn
+play 0 tn
+play 6 tn
+play 2 t0
+play 5 t0
+play 3 tn
+pick hand 3
+confirm
+play 5 t0
+play 1 tn
+play 7 t0
+play 5 t0
+end
+play 2 tn
+play 1 tn
+pick hand 0
+confirm
+play 6 tn
+end
+play 5 tn
+play 0 t0
+play 2 tn
+play 0 t0
+opt 0
+confirm
+opt 0
+opt 2
+confirm
+opt 2
+play 1 tn
+play 2 tn
+play 3 tn
+play 0 tn
+end
+play 0 t0
+play 3 t0
+play 0 t0
+play 1 t0
+end
+play 0 tn
+play 3 tn
+end
+play 1 tn
+play 0 tn
+play 1 tn
+play 1 tn
+play 6 tn
+play 1 t0
+play 2 t1
+end
+play 2 tn
+play 2 tn
+play 1 tn
+end
+play 0 tn
+play 0 tn
+play 4 tn
+play 2 t0
+play 4 t2
+play 0 t2
+play 4 t1
+opt 0
+opt 0
+confirm
+opt 0
+potion 0 tn
+play 1 tn
+play 1 tn
+pick hand 2
+confirm
+play 3 tn
+end
+play 6 tn
+play 3 tn
+play 1 tn
+play 4 tn
+play 7 tn
+end
+play 2 tn
+play 0 tn
+play 0 t0
+end
+play 1 tn
+pick hand 3
+confirm
+play 6 tn
+play 1 t0
+play 0 t0
+opt 0
+confirm
+opt 1
+opt 0
+opt 13
+pick grid 0
+confirm
+opt 9
+opt 1
+skip
+skip
+opt 0
+opt 4
+skip
+confirm
+opt 0
+play 3 tn
+play 3 tn
+end
+play 4 tn
+play 0 tn
+play 4 tn
+end
+play 0 tn
+play 0 tn
+play 6 tn
+play 8 tn
+pick hand 4
+confirm
+play 2 tn
+play 2 tn
+end
+play 3 tn
+play 3 t0
+play 3 tn
+end
+play 7 tn
+pick hand 4
+confirm
+play 6 tn
+play 8 t0
+play 2 tn
+play 1 t0
+play 3 tn
+pick hand 0
+confirm
+play 5 t0
+play 3 t0
+end
+play 3 t0
+play 1 tn
+play 2 t0
+play 1 t0
+opt 0
+confirm
+opt 1
+play 2 tn
+play 2 tn
+play 3 t0
+end
+play 3 tn
+play 3 t0
+play 1 t0
+play 2 tn
+play 4 tn
+end
+play 4 tn
+play 0 tn
+pick hand 0
+confirm
+play 0 tn
+play 5 tn
+play 4 t0
+play 2 tn
+end
+play 2 tn
+play 1 t0
+play 0 t0
+end
+play 1 tn
+pick hand 0
+confirm
+play 2 tn
+play 9 tn
+end
+play 2 t0
+play 1 t0
+play 3 tn
+play 2 tn
+play 0 t0
+play 0 t0
+end
+opt 0
+opt 0
+confirm
+opt 0
+opt 0
+skip
+confirm
+opt 1
+play 4 tn
+play 4 tn
+end
+play 4 tn
+play 7 tn
+play 0 tn
+play 1 t0
+play 1 t0
+play 0 t0
+end
+play 0 tn
+play 0 tn
+pick hand 2
+confirm
+play 1 tn
+play 5 tn
+play 0 tn
+end
+play 0 t0
+play 1 tn
+play 3 tn
+play 3 t2
+play 1 tn
+end
+play 0 tn
+play 5 tn
+play 6 tn
+play 4 tn
+play 1 t2
+play 1 t1
+play 1 t1
+end
+play 2 tn
+pick hand 3
+confirm
+play 7 t2
+play 3 tn
+play 3 tn
+play 5 tn
+play 3 t1
+play 3 t0
+play 2 t0
+end
+play 6 t0
+play 0 tn
+play 1 tn
+pick hand 0
+confirm
+play 4 t0
+opt 0
+opt 0
+pick choice 0
+confirm
+opt 1
+play 2 tn
+play 6 tn
+end
+play 5 tn
+play 3 tn
+play 4 tn
+end
+play 2 tn
+pick hand 6
+confirm
+play 6 tn
+play 0 tn
+pick hand 6
+confirm
+play 6 tn
+play 4 t0
+play 7 tn
+end
+play 0 tn
+pick hand 0
+confirm
+play 1 t0
+play 3 tn
+pick hand 1
+confirm
+play 6 t0
+play 0 t0
+opt 0
+opt 0
+confirm
+opt 0
+opt 0
+opt 0
+confirm
+opt 0
+opt 0
+discard_potion 0
+opt 0
+confirm
+opt 0
+opt 0
+pick choice 1
+confirm
+opt 1
+potion 0 tn
+play 3 tn
+play 0 tn
+play 0 tn
+end
+play 4 tn
+pick hand 0
+confirm
+potion 1 tn
+play 1 tn
+pick hand 6
+confirm
+play 9 tn
+play 2 tn
+play 7 tn
+play 0 t3
+end
+play 3 tn
+play 4 tn
+play 1 tn
+end
+play 7 tn
+end
+play 1 tn
+play 3 tn
+play 3 t2
+play 0 tn
+pick hand 4
+confirm
+play 1 tn
+pick hand 3
+confirm
+play 9 t5
+play 2 tn
+play 6 tn
+end
+play 1 tn
+pick hand 0
+confirm
+play 5 tn
+play 1 tn
+play 7 tn
+play 3 t4
+play 2 t4
+end
+play 4 tn
+play 4 tn
+play 9 tn
+play 7 t4
+play 1 t4
+play 6 t4
+end
+play 3 t4
+play 8 tn
+play 9 t4
+play 1 t4
+opt 0
+opt 0
+opt 0
+skip
+confirm
+opt 0
+play 0 tn
+pick hand 1
+confirm
+play 0 tn
+play 2 tn
+end
+play 4 tn
+play 6 tn
+pick hand 0
+confirm
+play 6 tn
+end
+play 2 tn
+play 1 tn
+play 4 tn
+pick hand 0
+confirm
+play 5 tn
+pick hand 0
+confirm
+play 1 tn
+play 8 t0
+play 5 t0
+play 0 tn
+end
+play 4 tn
+play 1 tn
+play 1 tn
+end
+play 6 tn
+play 4 tn
+play 5 tn
+play 4 t0
+play 0 t0
+play 0 t0
+opt 0
+opt 0
+opt 0
+skip
+confirm
+opt 0
+play 4 tn
+play 4 tn
+play 1 tn
+end
+play 6 tn
+play 2 tn
+play 5 tn
+end
+play 3 tn
+pick hand 1
+confirm
+play 3 tn
+play 0 t2
+play 4 tn
+pick hand 2
+confirm
+play 9 tn
+play 7 tn
+play 1 t1
+end
+play 2 tn
+play 9 tn
+play 4 t1
+play 8 tn
+pick hand 0
+confirm
+play 8 t1
+play 3 t1
+end
+play 3 t0
+play 3 tn
+play 3 tn
+play 4 t0
+play 5 tn
+pick hand 3
+confirm
+play 1 tn
+end
+play 0 t0
+play 4 tn
+play 6 tn
+play 2 tn
+play 0 t0
+play 3 t0
+opt 0
+opt 0
+opt 0
+skip
+confirm
+opt 0
+opt 2
+confirm
+opt 0
+play 1 tn
+play 3 tn
+play 1 tn
+end
+play 0 tn
+pick hand 2
+confirm
+play 8 tn
+play 0 tn
+pick hand 5
+confirm
+potion 1 tn
+play 0 tn
+play 1 tn
+end
+play 3 tn
+pick hand 1
+confirm
+play 5 tn
+play 4 tn
+play 3 tn
+play 0 tn
+pick hand 1
+confirm
+play 3 tn
+play 6 tn
+end
+play 2 t0
+play 4 tn
+pick hand 3
+confirm
+play 3 tn
+end
+play 2 tn
+pick hand 5
+confirm
+play 6 tn
+play 4 tn
+play 7 tn
+play 1 t0
+play 2 t0
+play 1 tn
+play 5 tn
+play 0 t0
+play 4 tn
+pick hand 3
+confirm
+play 7 t0
+play 0 t0
+end
+play 6 tn
+play 4 tn
+play 4 t0
+end
+play 0 tn
+play 3 tn
+play 3 t0
+play 3 tn
+play 4 tn
+play 4 tn
+play 0 t0
+play 3 tn
+play 0 t0
+play 3 t0
+end
+play 0 tn
+play 2 tn
+play 3 t0
+play 1 t0
+play 2 tn
+play 5 tn
+play 0 t0
+play 0 t0
+play 2 tn
+play 0 t0
+play 0 t0
+confirm
+play 3 tn
+play 0 tn
+play 0 tn
+end
+play 3 tn
+play 1 tn
+play 4 tn
+play 0 tn
+play 5 tn
+play 5 tn
+end
+play 4 tn
+play 1 tn
+pick hand 2
+confirm
+play 5 tn
+play 6 tn
+play 6 tn
+end
+play 9 t1
+play 2 t1
+play 3 tn
+play 1 tn
+play 7 t1
+play 0 t1
+play 2 tn
+end
+play 3 tn
+play 3 tn
+play 9 tn
+play 6 t1
+play 2 t1
+play 4 tn
+pick hand 1
+confirm
+end
+play 9 tn
+play 8 tn
+play 5 tn
+play 2 t1
+play 5 t1
+play 5 tn
+pick hand 1
+confirm
+play 9 t1
+end
+play 7 tn
+play 1 tn
+play 0 t0
+play 3 tn
+play 7 t0
+play 3 tn
+play 1 t0
+end
+play 4 t1
+play 4 t1
+play 4 t1
+end
+play 2 tn
+play 1 tn
+play 9 tn
+play 1 t0
+play 2 tn
+play 2 t0
+confirm
+opt 0
+opt 0
+opt 0
+opt 0
+opt 0
+opt 1
+pick grid 14
+confirm
+confirm
+opt 0
+opt 0
+opt 13
+pick grid 0
+confirm
+opt 12
+skip
+confirm
+opt 0
+play 3 tn
+play 2 tn
+pick hand 2
+confirm
+play 2 tn
+end
+play 2 tn
+pick hand 6
+confirm
+play 3 tn
+potion 1 tn
+play 6 tn
+play 4 tn
+play 1 tn
+end
+play 2 tn
+play 3 tn
+pick hand 4
+confirm
+play 4 tn
+play 5 tn
+end
+play 2 tn
+play 2 tn
+play 0 tn
+pick hand 0
+confirm
+play 6 t1
+play 3 tn
+play 3 tn
+play 3 t1
+end
+play 7 tn
+play 6 tn
+play 0 tn
+play 4 tn
+play 0 t1
+end
+play 6 tn
+play 2 t0
+play 7 tn
+play 6 t0
+play 0 t0
+end
+play 5 t1
+play 1 tn
+play 4 tn
+play 3 t1
+play 4 tn
+play 4 t0
+end
+play 1 t0
+opt 0
+opt 0
+opt 0
+pick choice 2
+confirm
+opt 0
+play 2 tn
+pick hand 0
+confirm
+play 3 tn
+end
+play 0 tn
+play 4 tn
+play 6 tn
+end
+play 5 tn
+pick hand 8
+confirm
+play 8 tn
+play 2 tn
+play 3 tn
+pick hand 5
+confirm
+play 0 tn
+play 6 t0
+play 1 t0
+end
+play 5 tn
+pick hand 0
+confirm
+play 2 tn
+play 4 t0
+play 1 t0
+play 0 t0
+end
+play 2 tn
+pick hand 4
+confirm
+play 6 tn
+play 4 t0
+play 1 t0
+play 3 tn
+play 3 tn
+play 4 t0
+play 2 t0
+end
+play 5 tn
+play 2 t0
+play 5 t0
+play 1 tn
+play 5 tn
+play 3 t0
+play 2 t0
+end
+play 1 tn
+play 6 t0
+play 4 t0
+end
+play 1 tn
+play 5 t0
+play 4 tn
+play 5 tn
+play 0 t0
+play 3 t0
+end
+play 3 tn
+play 2 tn
+play 4 tn
+play 2 t0
+play 2 tn
+play 0 t0
+confirm
+seed -9219366101535596723
+opt 0
+opt 0
+pick grid 0
+confirm
+opt 0
+opt 1
+play 3 tn
+play 3 t0
+end
+play 2 t1
+play 3 tn
+play 0 tn
+end
+play 3 t1
+end
+play 0 t1
+play 3 tn
+play 0 tn
+end
+play 0 t1
+opt 0
+opt 0
+opt 0
+pick choice 1
+confirm
+opt 0
+play 4 tn
+play 2 t0
+play 2 t0
+end
+play 1 tn
+play 1 t1
+end
+play 2 tn
+play 3 tn
+play 0 tn
+end
+play 4 t1
+play 3 t1
+opt 0
+opt 0
+pick choice 0
+confirm
+opt 0
+opt 1
+opt 0
+opt 0
+play 4 t0
+play 0 t0
+play 2 t0
+end
+play 1 tn
+play 2 tn
+play 0 t0
+end
+play 0 t0
+opt 0
+opt 0
+confirm
+opt 0
+opt 0
+opt 0
+opt 0
+opt 1
+opt 0
+opt 1
+opt 0
+opt 1
+opt 0
+opt 1
+opt 0
+opt 1
+opt 0
+opt 0
+opt 1
+pick grid 11
+confirm
+confirm
+opt 0
+play 1 tn
+play 1 tn
+play 2 t0
+end
+play 2 t0
+end
+potion 1 tn
+play 2 t0
+play 1 t0
+play 2 t0
+end
+play 1 t0
+play 3 t0
+end
+potion 0 tn
+play 1 t0
+opt 0
+opt 1
+skip
+opt 0
+confirm
+opt 0
+opt 1
+pick grid 7
+confirm
+confirm
+opt 0
+opt 0
+opt 0
+opt 0
+confirm
+opt 0
+play 3 t2
+play 3 t0
+end
+play 4 t2
+play 2 tn
+play 1 t2
+play 0 tn
+end
+play 1 t2
+play 0 t2
+play 2 t2
+end
+play 2 t1
+play 0 t1
+end
+play 1 t1
+play 1 t1
+play 1 tn
+end
+play 4 t1
+end
+play 0 t1
+play 3 t1
+play 1 t1
+opt 0
+opt 0
+confirm
+opt 0
+opt 0
+opt 4
+opt 4
+skip
+confirm
+opt 0
+play 3 tn
+end
+play 2 tn
+play 0 t0
+end
+play 3 t0
+play 0 t0
+play 1 t0
+play 1 t0
+end
+play 4 tn
+play 1 tn
+play 0 t0
+play 1 t0
+end
+play 3 t0
+play 0 t0
+play 2 t0
+play 1 t0
+end
+play 1 t0
+play 5 t0
+opt 0
+opt 1
+opt 0
+opt 0
+pick choice 2
+confirm
+opt 0
+play 1 t0
+play 1 t0
+opt 0
+opt 0
+opt 0
+pick choice 0
+confirm
+opt 0
+play 3 tn
+play 1 t0
+play 0 tn
+end
+play 4 t0
+play 5 t0
+opt 0
+opt 0
+pick choice 0
+confirm
+opt 1
+opt 0
+confirm
+opt 0
+play 2 t0
+play 1 t0
+end
+play 2 tn
+play 3 t0
+end
+play 4 tn
+play 0 tn
+play 0 tn
+end
+play 2 t0
+play 0 tn
+end
+play 0 t0
+play 0 t0
+play 1 t0
+end
+play 0 t0
+play 3 t0
+end
+play 4 t0
+play 2 tn
+end
+play 1 t0
+play 1 tn
+play 4 tn
+end
+play 2 t0
+play 1 t0
+end
+play 1 t0
+play 5 t0
+end
+play 0 t0
+play 0 t0
+end
+play 3 tn
+play 1 t0
+opt 0
+discard_potion 0
+opt 0
+confirm
+opt 0
+opt 2
+confirm
+opt 2
+play 1 tn
+play 1 tn
+end
+play 4 t0
+play 3 t0
+play 7 t0
+play 6 t0
+play 4 t0
+play 6 t0
+opt 0
+opt 0
+pick choice 1
+confirm
+opt 1
+opt 0
+opt 0
+opt 0
+opt 0
+opt 0
+pick grid 14
+opt 0
+opt 0
+opt 2
+discard_potion 0
+opt 0
+confirm
+opt 0
+opt 1
+opt 0
+potion 0 tn
+opt 10
+opt 4
+opt 11
+pick grid 0
+confirm
+opt 3
+skip
+confirm
+opt 0
+opt 0
+pick grid 12
+confirm
+confirm
+opt 0
+potion 0 tn
+pick choice 1
+play 5 t2
+play 3 t2
+play 0 tn
+play 4 t2
+play 2 tn
+play 1 t2
+play 1 tn
+end
+play 0 tn
+play 0 t1
+play 0 t2
+play 0 t0
+end
+play 0 tn
+play 2 t0
+play 1 tn
+play 4 t0
+play 3 t1
+pick grid 0
+end
+play 0 t1
+play 3 t1
+play 4 tn
+play 4 t1
+play 4 tn
+end
+play 3 tn
+play 4 t1
+play 5 tn
+end
+play 0 t1
+play 0 t1
+play 0 t1
+opt 0
+opt 0
+opt 0
+pick choice 0
+confirm
+opt 0
+play 2 t0
+play 5 tn
+play 0 tn
+play 1 tn
+play 3 tn
+end
+play 4 tn
+play 2 tn
+end
+play 1 t0
+play 3 t0
+play 2 tn
+end
+play 3 t0
+opt 0
+opt 0
+opt 0
+pick choice 2
+confirm
+opt 0
+opt 0
+opt 1
+confirm
+opt 0
+play 0 tn
+play 4 tn
+play 3 tn
+play 0 t0
+play 1 tn
+end
+play 0 t1
+play 3 tn
+pick grid 1
+play 4 t1
+play 5 t0
+play 4 tn
+play 5 t0
+pick grid 1
+end
+play 0 tn
+play 5 tn
+play 4 t0
+play 2 t1
+play 0 t1
+play 1 t1
+end
+play 4 t1
+play 1 t1
+play 1 t1
+play 2 t1
+opt 0
+opt 1
+skip
+discard_potion 1
+opt 0
+confirm
+opt 0
+play 4 t0
+play 4 tn
+play 1 tn
+play 3 t1
+play 3 tn
+end
+play 1 tn
+play 3 t2
+play 1 tn
+play 0 t2
+end
+potion 1 tn
+pick choice 0
+play 5 tn
+play 5 tn
+play 4 tn
+play 0 tn
+play 0 t2
+play 0 t2
+end
+play 0 tn
+play 4 t4
+play 5 t4
+play 1 t4
+pick grid 6
+end
+play 0 t6
+play 0 t6
+opt 0
+opt 1
+pick choice 0
+opt 0
+pick grid 2
+confirm
+opt 1
+play 1 tn
+play 0 tn
+play 0 tn
+end
+play 0 t0
+play 2 t0
+play 4 tn
+play 8 t1
+play 2 tn
+end
+play 3 tn
+play 4 tn
+play 1 tn
+play 4 t1
+play 1 t1
+play 1 t1
+play 2 tn
+end
+play 2 tn
+play 0 tn
+play 7 t1
+play 7 t1
+play 3 t1
+play 2 tn
+play 4 t1
+play 4 t1
+play 4 tn
+pick grid 4
+play 5 t1
+opt 0
+opt 0
+opt 0
+pick choice 0
+confirm
+opt 0
+opt 0
+pick grid 16
+confirm
+confirm
+opt 0
+play 0 tn
+play 1 t0
+play 0 tn
+end
+play 1 tn
+play 4 tn
+play 3 t0
+play 2 tn
+play 0 tn
+end
+play 1 t0
+play 5 t0
+opt 0
+opt 0
+pick choice 1
+confirm
+opt 1
+opt 0
+pick grid 10
+confirm
+confirm
+opt 0
+play 1 t0
+play 2 t0
+play 2 tn
+play 0 tn
+end
+play 0 tn
+play 3 tn
+play 1 tn
+end
+play 0 tn
+play 1 tn
+play 2 t1
+pick grid 2
+potion 0 t1
+play 1 t1
+play 0 t1
+end
+play 0 tn
+play 0 t2
+play 2 tn
+play 4 tn
+pick grid 6
+play 5 tn
+play 4 t2
+play 3 tn
+play 0 t2
+end
+play 4 t2
+play 2 t2
+play 3 tn
+play 1 t2
+play 5 tn
+play 0 t2
+play 4 tn
+play 5 t2
+play 1 t2
+play 4 tn
+play 1 t2
+play 5 t2
+play 5 tn
+play 7 tn
+play 1 t2
+play 6 tn
+play 2 t2
+play 4 t2
+play 2 t2
+opt 0
+confirm
+opt 0
+opt 1
+confirm
+opt 1
+play 1 t2
+play 3 tn
+play 4 tn
+play 2 tn
+play 0 tn
+play 3 tn
+end
+play 3 t0
+play 1 t2
+play 1 tn
+pick hand 4
+confirm
+end
+play 2 t2
+play 3 tn
+play 1 t2
+play 4 tn
+pick hand 4
+confirm
+play 1 t2
+end
+play 0 t1
+play 0 tn
+play 3 tn
+play 3 t1
+play 1 t1
+end
+play 4 t1
+play 2 t0
+play 0 t0
+opt 0
+opt 0
+opt 0
+pick choice 1
+confirm
+opt 0
+opt 0
+opt 2
+opt 0
+opt 0
+play 4 tn
+play 0 tn
+play 1 tn
+play 3 tn
+play 3 t1
+play 1 tn
+play 1 t0
+end
+play 2 t0
+play 2 t0
+play 4 t2
+opt 0
+discard_potion 1
+opt 0
+confirm
+opt 1
+play 2 tn
+play 2 tn
+play 0 tn
+play 0 t0
+end
+play 2 tn
+play 5 tn
+play 2 tn
+pick hand 2
+confirm
+play 2 tn
+pick grid 0
+play 4 tn
+play 6 t0
+end
+play 1 tn
+play 5 t0
+play 4 t0
+play 0 tn
+end
+play 6 tn
+play 1 t0
+play 5 t0
+play 0 tn
+end
+play 2 tn
+pick hand 1
+confirm
+play 3 t0
+play 4 tn
+play 6 tn
+play 5 tn
+pick hand 1
+confirm
+play 4 tn
+play 4 tn
+pick hand 0
+confirm
+end
+play 3 t0
+play 1 tn
+play 2 t0
+play 2 tn
+play 2 t0
+play 0 t0
+end
+opt 0
+confirm
+opt 1
+play 4 t1
+play 5 tn
+play 1 tn
+play 4 tn
+play 2 tn
+play 0 tn
+end
+play 2 tn
+play 2 tn
+pick grid 0
+play 4 tn
+play 3 t3
+play 2 t3
+play 0 t3
+play 0 tn
+end
+play 0 tn
+play 0 t0
+play 3 t3
+pick grid 0
+end
+play 3 tn
+play 2 tn
+pick hand 0
+confirm
+play 0 tn
+end
+play 2 tn
+pick hand 2
+confirm
+play 0 t0
+play 0 tn
+end
+play 0 tn
+play 2 tn
+play 5 tn
+play 5 t0
+play 1 t0
+end
+play 4 tn
+pick hand 3
+confirm
+play 2 tn
+play 2 t0
+pick grid 8
+end
+play 0 tn
+pick hand 3
+confirm
+play 3 tn
+play 0 t2
+end
+play 2 tn
+play 3 tn
+play 2 t2
+opt 0
+confirm
+opt 0
+opt 0
+pick grid 16
+confirm
+confirm
+opt 0
+play 4 tn
+play 2 tn
+play 2 t0
+play 0 tn
+play 0 t0
+pick grid 1
+end
+play 4 t0
+play 4 tn
+play 2 tn
+pick hand 3
+confirm
+play 0 tn
+end
+play 1 tn
+play 3 tn
+play 0 tn
+end
+play 3 tn
+play 4 tn
+play 5 t0
+play 1 t0
+play 7 tn
+play 3 t0
+play 7 tn
+pick grid 4
+play 7 tn
+pick hand 6
+confirm
+play 7 t0
+play 8 tn
+play 8 t0
+play 2 t0
+play 6 t0
+play 8 tn
+play 7 t0
+play 7 t0
+play 7 t0
+end
+play 0 tn
+play 2 t0
+play 1 t0
+play 3 t0
+opt 0
+opt 0
+discard_potion 0
+opt 1
+opt 0
+confirm
+opt 0
+play 4 tn
+play 1 tn
+play 0 tn
+play 2 t0
+play 2 tn
+end
+play 2 tn
+play 0 tn
+play 3 t0
+play 4 tn
+end
+play 0 tn
+pick grid 3
+play 5 t0
+play 6 t0
+play 6 tn
+pick hand 3
+confirm
+play 1 t0
+play 5 tn
+end
+play 0 tn
+play 0 tn
+play 0 tn
+play 0 tn
+end
+play 4 t0
+play 4 t0
+play 3 tn
+play 3 t0
+play 0 tn
+end
+play 1 t0
+play 5 tn
+play 1 t0
+play 1 tn
+play 1 t0
+opt 0
+opt 1
+pick choice 1
+confirm
+opt 0
+opt 0
+opt 0
+confirm
+opt 2
+opt 0
+opt 2
+opt 12
+pick grid 0
+confirm
+skip
+confirm
+opt 0
+play 3 tn
+play 0 tn
+play 0 tn
+pick hand 2
+confirm
+play 0 tn
+play 0 tn
+end
+play 1 tn
+play 2 tn
+play 2 t0
+play 5 t0
+pick grid 0
+play 1 tn
+play 4 tn
+play 1 tn
+play 3 tn
+end
+play 4 t0
+play 3 t0
+play 2 t0
+play 0 t0
+play 5 tn
+pick grid 5
+end
+play 4 tn
+play 2 t0
+play 6 t0
+play 8 tn
+end
+play 3 tn
+play 2 t0
+play 4 t0
+play 5 t0
+play 2 tn
+end
+play 0 t0
+play 5 t0
+play 5 tn
+play 1 t0
+play 3 t0
+play 1 t0
+end
+opt 0
+opt 0
+pick choice 0
+confirm
+opt 0
+opt 0
+opt 13
+pick grid 0
+confirm
+skip
+confirm
+opt 0
+opt 2
+opt 0
+play 4 t0
+play 4 t2
+play 5 tn
+play 3 tn
+play 4 t0
+play 0 tn
+end
+potion 0 tn
+play 5 tn
+potion 1 tn
+pick hand 5
+pick hand 5
+pick hand 1
+pick hand 1
+pick hand 2
+confirm
+play 1 tn
+play 3 tn
+play 1 tn
+pick hand 1
+confirm
+play 7 tn
+play 5 tn
+play 5 t2
+play 3 tn
+pick hand 0
+confirm
+play 7 t0
+play 5 t3
+end
+play 0 tn
+play 0 t2
+play 1 tn
+play 4 tn
+pick hand 0
+confirm
+play 1 tn
+end
+play 3 t2
+play 2 t2
+play 4 tn
+pick hand 1
+confirm
+play 0 t2
+end
+play 1 tn
+play 4 tn
+pick grid 9
+play 4 t3
+play 6 tn
+play 1 t3
+play 4 t3
+play 5 t3
+play 1 t3
+opt 0
+opt 1
+pick choice 0
+opt 0
+confirm
+opt 0
+opt 1
+confirm
+opt 0
+play 3 tn
+play 1 tn
+play 0 tn
+play 3 tn
+play 0 t1
+end
+play 0 tn
+play 3 tn
+pick hand 0
+confirm
+play 1 t1
+play 4 tn
+play 7 tn
+play 4 tn
+end
+play 3 t1
+play 3 tn
+pick hand 1
+confirm
+play 1 tn
+play 4 t1
+play 2 t1
+play 7 tn
+play 1 t1
+play 8 tn
+end
+play 0 tn
+pick hand 8
+confirm
+play 7 tn
+play 9 tn
+pick hand 6
+confirm
+play 2 t0
+play 8 tn
+pick hand 4
+confirm
+play 8 t0
+play 1 t0
+play 7 t0
+end
+play 2 tn
+pick grid 0
+play 3 tn
+play 5 t1
+play 2 tn
+pick hand 3
+confirm
+play 3 t1
+play 4 tn
+pick hand 3
+confirm
+play 5 t1
+play 0 t1
+play 4 t1
+play 3 tn
+play 2 t0
+play 0 t0
+confirm
+play 2 tn
+play 1 tn
+play 0 tn
+end
+play 2 tn
+pick hand 5
+confirm
+play 4 tn
+pick hand 1
+confirm
+play 2 tn
+play 1 t0
+end
+play 1 t0
+play 5 t0
+play 1 t2
+play 1 tn
+play 0 tn
+pick grid 4
+end
+seed -9218412823540309905
+opt 0
+opt 0
+pick choice 1
+opt 0
+opt 0
+play 4 t1
+play 3 t1
+end
+play 0 t1
+play 3 t1
+play 2 t1
+end
+play 4 t0
+opt 0
+opt 0
+pick choice 1
+confirm
+opt 1
+play 0 t0
+play 3 tn
+play 2 tn
+end
+play 1 t0
+play 4 t0
+play 0 t0
+end
+play 4 tn
+play 0 tn
+play 1 tn
+end
+play 1 tn
+play 2 t0
+play 0 t0
+opt 0
+opt 0
+opt 0
+pick choice 2
+confirm
+opt 0
+opt 0
+opt 5
+skip
+confirm
+opt 0
+play 2 t0
+play 3 t0
+play 0 tn
+play 1 t0
+end
+play 2 t0
+play 2 tn
+play 2 t0
+play 2 t0
+end
+play 1 tn
+play 1 tn
+play 2 tn
+end
+play 4 t0
+opt 0
+opt 0
+pick choice 1
+confirm
+opt 0
+opt 0
+opt 2
+skip
+confirm
+opt 0
+play 2 tn
+end
+play 3 tn
+play 3 t0
+end
+play 4 tn
+play 2 t0
+play 1 t0
+pick grid 0
+end
+play 0 tn
+play 2 t0
+play 1 t0
+pick grid 0
+play 1 tn
+end
+play 0 tn
+play 2 t0
+play 2 tn
+end
+play 2 tn
+play 2 t0
+play 0 t0
+end
+play 1 t0
+play 0 t0
+play 2 t0
+play 1 t0
+opt 0
+opt 1
+opt 0
+opt 0
+pick choice 2
+confirm
+opt 0
+opt 1
+pick grid 10
+confirm
+confirm
+opt 0
+play 1 tn
+play 2 t0
+play 0 tn
+end
+play 3 t0
+play 5 t0
+potion 1 t0
+play 3 tn
+play 2 t0
+end
+play 2 t0
+pick grid 3
+potion 0 tn
+play 5 t0
+play 4 t0
+opt 0
+opt 1
+opt 0
+opt 0
+skip
+confirm
+opt 0
+opt 0
+opt 1
+opt 0
+confirm
+opt 0
+play 0 tn
+play 2 tn
+play 0 t0
+play 2 t0
+play 0 t0
+end
+play 2 tn
+play 2 t2
+play 2 t2
+end
+play 3 t1
+opt 0
+opt 0
+opt 0
+pick choice 0
+confirm
+opt 1
+opt 1
+pick grid 0
+confirm
+opt 0
+opt 0
+opt 1
+pick grid 15
+confirm
+confirm
+opt 0
+play 3 tn
+play 0 tn
+play 0 t0
+play 0 tn
+end
+play 4 tn
+play 0 t1
+play 1 tn
+play 1 tn
+end
+play 1 t1
+play 1 t1
+play 2 t0
+end
+potion 1 tn
+play 2 tn
+play 3 tn
+end
+play 1 t2
+pick grid 0
+play 3 t2
+play 3 t2
+play 5 t0
+end
+play 4 t0
+opt 0
+opt 1
+opt 0
+opt 0
+skip
+confirm
+opt 0
+play 1 t0
+play 0 tn
+play 2 t0
+play 1 tn
+end
+play 0 t0
+pick grid 1
+play 0 t0
+opt 0
+opt 0
+opt 2
+pick choice 1
+opt 1
+pick choice 0
+discard_potion 1
+opt 0
+confirm
+opt 1
+opt 1
+pick grid 15
+confirm
+confirm
+opt 0
+play 2 t0
+play 5 tn
+play 0 tn
+end
+play 1 t0
+play 3 tn
+play 1 t0
+play 3 t0
+pick grid 1
+end
+play 3 tn
+pick grid 0
+play 0 tn
+play 1 tn
+end
+play 3 t0
+play 5 tn
+play 3 t0
+play 2 t0
+play 2 tn
+play 4 tn
+end
+play 4 tn
+play 2 tn
+end
+play 4 t0
+play 0 t0
+play 0 t0
+play 1 t0
+end
+play 2 tn
+play 2 tn
+play 1 t0
+end
+play 4 tn
+play 3 tn
+play 1 t0
+pick grid 13
+end
+play 0 tn
+play 2 tn
+play 3 t0
+pick grid 0
+end
+play 3 t0
+play 2 t0
+play 3 t0
+play 3 tn
+end
+play 4 t0
+play 2 t0
+play 0 t0
+opt 0
+opt 1
+pick choice 1
+confirm
+opt 0
+opt 1
+confirm
+opt 1
+play 3 tn
+play 0 tn
+play 1 tn
+play 0 t0
+end
+play 3 tn
+play 2 t0
+end
+play 0 t0
+play 5 t0
+play 4 t0
+pick grid 8
+end
+potion 1 tn
+play 1 t0
+play 0 t0
+end
+play 3 t0
+opt 0
+opt 0
+opt 1
+pick choice 1
+confirm
+opt 0
+play 4 t1
+play 2 tn
+play 3 tn
+play 0 tn
+end
+potion 1 tn
+pick choice 0
+play 0 tn
+play 0 t2
+pick grid 3
+play 3 t2
+end
+play 3 tn
+play 1 t1
+end
+play 3 t1
+play 2 tn
+pick grid 0
+play 5 tn
+play 3 tn
+end
+play 2 t0
+pick grid 0
+play 0 t0
+play 1 t0
+opt 0
+opt 0
+opt 0
+pick choice 2
+opt 0
+pick choice 2
+confirm
+opt 0
+opt 0
+opt 0
+opt 0
+opt 0
+opt 1
+opt 0
+confirm
+opt 0
+opt 0
+pick grid 11
+opt 0
+opt 0
+opt 1
+pick grid 17
+confirm
+confirm
+opt 1
+play 1 tn
+potion 0 tn
+pick grid 0
+play 0 tn
+play 0 t2
+play 1 t0
+end
+play 0 tn
+play 1 tn
+play 3 tn
+play 2 tn
+play 3 tn
+pick hand 1
+confirm
+end
+play 2 tn
+play 3 t0
+play 5 t2
+play 0 tn
+play 1 tn
+play 0 tn
+end
+play 2 tn
+pick hand 3
+confirm
+play 4 t4
+play 2 t4
+play 2 tn
+play 5 t4
+play 5 t4
+play 3 tn
+play 1 t4
+pick grid 0
+end
+play 2 t6
+play 4 tn
+pick grid 0
+play 2 t6
+play 5 t6
+play 4 tn
+opt 0
+opt 2
+opt 0
+opt 0
+potion 0 tn
+confirm
+opt 0
+opt 0
+confirm
+opt 1
+opt 0
+opt 0
+confirm
+opt 0
+opt 0
+opt 13
+pick grid 0
+confirm
+skip
+confirm
+opt 0
+opt 1
+opt 0
+opt 1
+play 1 tn
+play 0 tn
+play 1 tn
+play 0 t0
+play 2 t0
+end
+play 3 tn
+play 5 tn
+play 0 tn
+play 2 tn
+end
+play 1 tn
+play 2 tn
+pick hand 3
+confirm
+play 4 tn
+play 0 tn
+play 3 t0
+play 3 tn
+play 2 t0
+end
+play 3 t0
+play 3 tn
+pick hand 2
+confirm
+play 3 t0
+play 2 tn
+play 0 t0
+play 2 tn
+play 0 tn
+end
+play 3 tn
+play 4 tn
+pick grid 0
+play 4 tn
+play 4 t0
+play 2 t0
+play 1 t0
+play 2 tn
+pick hand 1
+confirm
+play 2 t0
+play 1 t0
+opt 0
+opt 1
+opt 1
+skip
+opt 0
+confirm
+opt 0
+opt 0
+pick grid 0
+opt 0
+opt 0
+opt 1
+opt 0
+opt 0
+opt 1
+pick grid 17
+confirm
+confirm
+opt 0
+potion 1 tn
+play 1 t0
+play 2 t0
+play 0 tn
+end
+play 0 tn
+play 0 tn
+play 1 t1
+end
+play 3 tn
+pick hand 2
+confirm
+play 0 tn
+play 8 tn
+play 2 tn
+end
+play 1 t0
+play 2 t0
+play 1 t0
+play 4 tn
+play 5 t2
+pick grid 4
+play 1 tn
+play 4 tn
+play 4 tn
+end
+play 4 t2
+play 1 tn
+pick hand 3
+confirm
+play 5 t1
+play 5 tn
+play 3 t1
+pick grid 1
+end
+play 4 t2
+play 6 tn
+play 6 t1
+play 2 tn
+play 6 t1
+play 7 t1
+play 1 tn
+play 8 t1
+end
+play 3 t1
+play 3 t1
+end
+play 1 tn
+pick grid 5
+play 1 t1
+play 4 t1
+play 0 t1
+play 2 tn
+play 1 tn
+end
+play 2 t1
+play 1 t1
+play 1 t1
+play 2 t1
+opt 0
+opt 0
+opt 0
+pick choice 2
+confirm
+opt 0
+opt 1
+confirm
+opt 0
+potion 1 t1
+play 3 t1
+play 0 tn
+play 3 t1
+play 1 tn
+pick grid 1
+play 3 tn
+play 5 tn
+play 2 t2
+end
+play 3 t2
+play 2 tn
+end
+play 0 tn
+play 3 tn
+pick hand 1
+confirm
+play 0 t2
+pick grid 6
+end
+play 2 tn
+end
+play 2 tn
+play 1 t0
+end
+play 5 tn
+play 2 tn
+pick hand 0
+confirm
+play 3 tn
+play 1 tn
+end
+play 6 t0
+pick grid 2
+play 1 tn
+play 0 t0
+opt 0
+opt 0
+opt 1
+pick choice 1
+opt 0
+pick choice 0
+confirm
+opt 0
+opt 0
+opt 13
+pick grid 0
+confirm
+skip
+confirm
+opt 0
+opt 0
+discard_potion 1
+opt 0
+discard_potion 0
+opt 0
+confirm
+opt 1
+play 2 t2
+play 0 tn
+play 0 tn
+play 0 tn
+end
+play 1 tn
+play 3 tn
+play 1 tn
+pick grid 0
+play 5 tn
+end
+play 2 t2
+play 5 t2
+play 3 tn
+pick hand 3
+confirm
+play 5 tn
+play 1 tn
+play 1 t2
+pick grid 12
+play 3 t0
+play 1 tn
+play 4 tn
+play 0 t0
+play 1 tn
+play 0 tn
+play 0 t0
+play 3 t0
+play 1 tn
+end
+play 2 t1
+pick grid 10
+play 0 t1
+play 3 t1
+opt 0
+opt 1
+pick choice 1
+opt 1
+pick choice 2
+confirm
+opt 0
+opt 0
+opt 13
+pick grid 0
+confirm
+skip
+confirm
+opt 0
+opt 1
+pick grid 14
+confirm
+confirm
+opt 0
+play 1 tn
+play 4 tn
+play 3 tn
+play 1 tn
+play 0 tn
+end
+play 2 tn
+play 0 t0
+potion 1 tn
+play 0 tn
+play 0 t0
+end
+play 0 t0
+play 1 t0
+play 3 tn
+play 0 t0
+play 5 t0
+play 3 t0
+pick grid 0
+end
+play 0 t0
+play 4 t0
+play 2 t0
+play 1 t0
+opt 0
+opt 0
+confirm
+opt 0
+potion 1 tn
+pick hand 0
+pick hand 0
+pick hand 2
+pick hand 1
+confirm
+play 4 t0
+play 1 tn
+play 2 t0
+play 2 t0
+play 2 tn
+play 0 t0
+pick grid 2
+end
+play 3 tn
+play 0 tn
+play 2 tn
+end
+play 1 t0
+play 4 t0
+play 6 tn
+pick hand 1
+confirm
+play 5 tn
+play 5 tn
+play 6 t0
+play 5 tn
+play 3 tn
+play 4 t0
+play 3 tn
+play 1 t0
+end
+play 3 tn
+end
+play 4 t0
+pick grid 7
+play 0 tn
+play 0 tn
+pick grid 0
+play 2 t0
+play 1 t0
+opt 0
+opt 1
+opt 0
+opt 0
+pick choice 2
+confirm
+opt 0
+opt 0
+opt 0
+opt 1
+confirm
+opt 0
+play 1 t0
+play 5 tn
+play 0 tn
+play 4 tn
+play 4 t0
+play 1 tn
+play 7 t0
+pick grid 0
+end
+play 1 tn
+play 4 tn
+play 0 t0
+play 1 t0
+play 0 tn
+play 4 t0
+play 0 tn
+play 2 tn
+end
+play 1 tn
+pick hand 3
+confirm
+play 7 tn
+play 2 tn
+play 0 t0
+play 1 t0
+play 3 t0
+play 5 t0
+play 7 t0
+pick grid 1
+play 4 tn
+play 7 tn
+play 1 tn
+play 3 tn
+pick grid 9
+play 1 t0
+end
+play 3 tn
+pick hand 0
+confirm
+play 5 tn
+play 0 t0
+play 0 t0
+play 3 t0
+play 8 tn
+play 8 tn
+pick hand 6
+confirm
+play 8 t0
+play 9 tn
+play 7 t0
+play 7 t0
+play 9 t0
+play 5 tn
+play 9 t0
+play 6 tn
+play 2 t0
+opt 0
+discard_potion 0
+opt 1
+opt 0
+opt 0
+pick choice 2
+confirm
+opt 0
+potion 1 tn
+potion 0 tn
+play 2 tn
+play 3 tn
+play 1 t2
+end
+play 7 tn
+play 4 tn
+play 1 tn
+play 3 t2
+play 2 t2
+play 4 t2
+play 3 t2
+play 3 tn
+end
+play 2 tn
+pick grid 6
+play 1 t1
+play 3 tn
+play 1 t1
+pick grid 0
+play 3 tn
+pick hand 0
+confirm
+play 3 t1
+play 0 tn
+play 3 tn
+end
+play 2 tn
+play 3 t1
+play 3 tn
+end
+end
+play 4 t0
+play 2 t0
+play 4 t0
+play 1 t0
+opt 0
+opt 0
+opt 1
+pick choice 1
+confirm
+opt 0
+play 3 t0
+play 4 tn
+play 5 tn
+play 0 tn
+play 4 tn
+end
+play 3 tn
+pick hand 0
+confirm
+play 4 tn
+play 0 tn
+play 2 tn
+end
+play 3 tn
+play 1 tn
+end
+play 4 tn
+play 5 t0
+play 6 tn
+pick hand 3
+confirm
+play 6 tn
+play 6 tn
+play 8 tn
+pick grid 11
+play 9 t0
+pick grid 2
+play 1 t0
+play 8 tn
+pick hand 5
+confirm
+play 3 tn
+end
+play 1 tn
+play 4 t0
+play 4 t0
+end
+play 0 tn
+play 3 tn
+play 5 tn
+end
+play 3 tn
+play 5 tn
+pick hand 5
+confirm
+play 3 tn
+play 0 t0
+play 6 tn
+play 7 tn
+pick hand 0
+confirm
+play 7 tn
+play 9 tn
+pick hand 5
+confirm
+play 0 t0
+play 8 tn
+pick hand 0
+confirm
+play 0 t0
+play 5 tn
+end
+play 2 t0
+play 3 t0
+play 4 t0
+play 5 t0
+opt 0
+opt 0
+confirm
+opt 0
+play 3 t2
+play 1 t2
+play 1 tn
+play 0 tn
+play 1 t2
+play 0 t0
+end
+play 3 tn
+play 3 tn
+end
+play 4 t0
+pick grid 2
+play 1 tn
+play 1 tn
+play 5 tn
+play 2 t0
+play 5 tn
+pick hand 0
+confirm
+play 7 t0
+play 8 tn
+play 8 t2
+play 6 tn
+play 1 tn
+end
+play 3 t2
+play 5 t2
+play 0 tn
+end
+play 4 t1
+play 6 tn
+pick hand 6
+confirm
+play 9 tn
+play 8 tn
+pick grid 7
+play 1 t1
+play 8 tn
+play 8 t0
+play 0 t0
+opt 0
+opt 2
+pick choice 2
+confirm
+opt 0
+play 1 t2
+play 3 t2
+play 2 tn
+end
+play 0 tn
+pick hand 2
+confirm
+play 4 tn
+play 6 tn
+play 1 tn
+play 2 t3
+play 3 t3
+play 6 t1
+pick grid 4
+play 1 tn
+end
+play 1 tn
+play 0 tn
+pick hand 0
+confirm
+play 5 tn
+play 0 tn
+play 1 tn
+end
+play 4 tn
+play 4 tn
+pick hand 3
+confirm
+play 6 tn
+play 2 tn
+play 1 tn
+play 6 tn
+pick grid 3
+play 0 tn
+play 2 tn
+end
+play 2 tn
+play 2 tn
+play 4 tn
+pick hand 0
+confirm
+end
+play 5 tn
+play 7 tn
+play 0 tn
+end
+play 1 tn
+play 6 tn
+play 5 t1
+pick grid 0
+end
+play 6 tn
+play 4 tn
+pick hand 0
+confirm
+play 7 tn
+end
+play 2 tn
+play 6 tn
+play 2 tn
+play 3 t0
+play 6 tn
+play 2 tn
+play 7 tn
+pick hand 1
+confirm
+end
+play 1 tn
+end
+play 1 tn
+play 4 tn
+play 2 tn
+play 5 t0
+opt 0
+opt 1
+pick choice 1
+opt 1
+skip
+confirm
+opt 0
+opt 2
+confirm
+opt 0
+play 3 tn
+potion 0 tn
+pick choice 1
+play 2 tn
+play 4 t0
+play 0 tn
+play 0 t0
+play 1 tn
+play 0 tn
+play 6 tn
+end
+play 4 tn
+play 0 t0
+pick grid 6
+play 0 t0
+play 1 tn
+play 0 tn
+play 3 tn
+play 4 tn
+end
+play 5 tn
+play 2 tn
+pick hand 4
+confirm
+play 8 tn
+play 8 t0
+play 0 t0
+play 9 t0
+play 2 t0
+play 7 tn
+play 1 tn
+play 0 t0
+play 4 tn
+play 0 t0
+pick grid 15
+play 1 tn
+play 1 tn
+pick grid 6
+play 2 tn
+play 1 t0
+play 2 tn
+end
+play 2 t0
+play 1 tn
+play 5 tn
+pick hand 1
+confirm
+play 1 t0
+pick grid 5
+play 3 tn
+play 1 t0
+play 1 t0
+end
+play 3 t0
+play 6 t0
+play 9 tn
+play 6 t0
+play 3 t0
+confirm
+play 2 tn
+pick hand 3
+confirm
+play 4 t1
+play 6 tn
+play 1 tn
+play 0 tn
+play 2 t1
+play 0 tn
+play 4 t1
+pick grid 0
+play 3 t1
+play 4 tn
+pick hand 1
+confirm
+play 5 tn
+play 0 tn
+play 0 tn
+end
+play 1 t1
+play 5 t2
+play 2 t0
+play 2 tn
+play 2 tn
+play 4 t2
+end
+play 2 t0
+play 5 tn
+pick hand 2
+confirm
+play 4 tn
+play 6 tn
+pick hand 0
+confirm
+play 2 t2
+play 7 tn
+play 7 t2
+pick grid 0
+play 6 t2
+play 6 tn
+play 3 t2
+play 7 t2
+play 5 tn
+end
+play 0 tn
+pick hand 0
+confirm
+play 4 tn
+play 0 tn
+play 4 t2
+play 6 t2
+play 0 t2
+play 3 t2
+play 1 tn
+pick grid 5
+play 8 t2
+play 8 tn
+play 3 tn
+play 5 t2
+play 8 tn
+pick hand 4
+confirm
+play 7 t2
+play 7 t2
+play 9 tn
+pick hand 1
+confirm
+end
+play 0 tn
+play 2 t2
+play 2 t2
+play 6 tn
+pick hand 4
+confirm
+play 7 tn
+play 2 t2
+play 5 t2
+play 8 t2
+play 5 t2
+play 3 t2
+play 6 t2
+play 3 t2
+confirm
+opt 0
+opt 0
+opt 0
+opt 0
+opt 0
+opt 1
+pick grid 14
+confirm
+confirm
+opt 0
+opt 0
+opt 10
+opt 12
+pick grid 6
+confirm
+discard_potion 1
+opt 10
+skip
+confirm
+opt 0
+play 2 tn
+pick hand 3
+confirm
+potion 0 tn
+pick hand 0
+pick hand 1
+pick hand 0
+pick hand 1
+pick hand 1
+confirm
+play 2 tn
+play 3 t1
+play 5 tn
+play 0 t1
+play 1 tn
+play 0 tn
+play 2 tn
+end
+play 4 tn
+play 5 t1
+play 6 t1
+play 8 tn
+play 7 tn
+play 6 tn
+play 6 t1
+play 6 tn
+end
+play 3 tn
+play 5 tn
+play 6 t0
+play 7 tn
+play 8 t0
+play 0 tn
+pick grid 0
+play 8 tn
+play 0 t0
+play 5 t0
+pick grid 2
+play 3 tn
+pick hand 0
+confirm
+play 5 tn
+play 1 t1
+play 0 tn
+play 7 t0
+play 0 t0
+play 7 t1
+play 1 t1
+play 3 tn
+play 9 tn
+play 7 t1
+opt 0
+opt 1
+opt 1
+pick choice 2
+opt 0
+confirm
+opt 0
+play 3 tn
+play 1 tn
+play 0 tn
+end
+play 6 tn
+play 0 tn
+pick hand 2
+confirm
+play 0 t0
+play 6 tn
+play 7 tn
+potion 0 tn
+pick hand 6
+pick hand 7
+pick hand 0
+pick hand 1
+pick hand 0
+pick hand 3
+pick hand 2
+pick hand 0
+pick hand 0
+confirm
+play 5 tn
+play 7 tn
+play 1 tn
+play 8 tn
+end
+play 6 tn
+play 8 tn
+pick hand 3
+confirm
+play 5 t0
+play 5 tn
+play 9 tn
+play 1 t0
+play 8 tn
+play 2 t0
+play 8 t0
+end
+play 3 tn
+play 1 t0
+play 4 t0
+end
+play 2 tn
+play 3 t0
+play 6 tn
+pick hand 6
+confirm
+play 3 tn
+play 6 tn
+potion 1 tn
+pick choice 1
+play 9 tn
+play 5 tn
+play 8 tn
+play 3 tn
+pick grid 14
+play 0 t0
+play 2 t0
+play 4 t0
+play 4 tn
+end
+play 4 t0
+play 1 tn
+pick hand 3
+confirm
+play 0 tn
+play 0 tn
+play 3 tn
+play 2 tn
+play 5 t0
+end
+play 1 t0
+play 1 tn
+play 0 t0
+play 4 t0
+play 1 tn
+pick hand 3
+confirm
+play 7 t0
+end
+play 4 tn
+play 3 t0
+play 4 t0
+confirm
+seed -9218179421416351964
+opt 0
+opt 2
+pick grid 0
+pick grid 1
+opt 0
+opt 0
+play 4 t0
+play 0 tn
+play 0 tn
+end
+play 0 t0
+play 0 t0
+end
+play 4 t1
+play 2 tn
+end
+play 4 t1
+opt 0
+opt 0
+opt 0
+pick choice 0
+potion 0 tn
+confirm
+opt 0
+opt 1
+opt 0
+opt 0
+play 2 t0
+play 2 t0
+end
+play 1 tn
+play 4 t0
+play 4 t0
+play 2 tn
+play 1 t0
+end
+play 3 t0
+play 0 t0
+opt 0
+opt 0
+pick choice 1
+confirm
+opt 0
+opt 0
+opt 0
+pick grid 0
+confirm
+opt 0
+opt 0
+play 1 t1
+play 0 t0
+end
+play 0 t1
+play 3 tn
+play 1 tn
+end
+play 1 t1
+play 2 tn
+play 2 tn
+end
+play 2 t0
+opt 0
+opt 0
+confirm
+opt 0
+opt 0
+confirm
+opt 0
+potion 0 tn
+play 2 tn
+play 2 t0
+play 3 t0
+play 1 t0
+end
+play 0 tn
+end
+play 4 t0
+play 3 t0
+play 1 t0
+play 0 tn
+end
+play 0 t0
+play 2 t0
+opt 0
+opt 0
+opt 0
+pick choice 2
+confirm
+opt 0
+opt 1
+pick grid 7
+confirm
+confirm
+opt 0
+opt 0
+opt 0
+confirm
+opt 0
+play 3 tn
+play 4 t2
+play 0 tn
+end
+play 2 t2
+play 1 t2
+play 0 tn
+end
+play 1 tn
+play 4 tn
+play 2 tn
+end
+play 0 tn
+play 3 tn
+play 0 t0
+end
+play 2 t1
+end
+opt 0
+opt 0
+opt 0
+pick choice 1
+confirm
+opt 0
+opt 1
+opt 0
+opt 0
+play 4 tn
+play 2 tn
+play 3 t1
+play 1 t1
+end
+play 0 t0
+play 3 t0
+end
+play 4 t0
+opt 0
+opt 0
+pick choice 0
+confirm
+opt 2
+opt 1
+opt 0
+opt 0
+opt 0
+opt 13
+pick grid 13
+confirm
+opt 4
+skip
+confirm
+opt 1
+opt 1
+pick grid 12
+confirm
+confirm
+opt 0
+play 3 tn
+play 3 tn
+end
+play 4 tn
+play 3 t0
+end
+play 5 t0
+end
+play 0 tn
+play 2 t0
+end
+play 4 tn
+play 3 t0
+play 2 tn
+end
+play 0 tn
+play 2 t0
+play 3 tn
+end
+play 4 tn
+play 3 t0
+end
+play 1 tn
+play 2 tn
+play 4 t0
+end
+play 1 tn
+play 1 tn
+play 1 tn
+play 2 tn
+play 4 t0
+play 2 t0
+end
+play 1 tn
+play 2 tn
+play 3 tn
+end
+play 2 tn
+play 0 t0
+play 3 t0
+end
+play 1 t0
+play 2 t0
+opt 0
+opt 0
+opt 0
+pick choice 2
+confirm
+opt 0
+opt 1
+pick grid 0
+pick grid 1
+confirm
+opt 1
+play 0 tn
+play 1 tn
+play 0 tn
+end
+play 0 t0
+play 0 tn
+end
+play 0 tn
+play 1 tn
+play 3 tn
+play 4 t0
+end
+play 4 t0
+play 2 tn
+end
+play 2 t0
+play 0 tn
+play 2 tn
+end
+play 4 tn
+play 4 t0
+end
+play 4 tn
+play 3 tn
+end
+play 4 tn
+play 2 t0
+end
+play 2 tn
+play 2 t0
+end
+play 2 tn
+play 1 t0
+end
+play 1 t0
+play 0 t0
+opt 0
+confirm
+opt 0
+opt 0
+opt 4
+opt 9
+skip
+confirm
+opt 0
+play 3 tn
+play 4 tn
+play 2 t2
+end
+play 2 tn
+play 0 t2
+end
+play 4 tn
+play 0 t1
+play 1 tn
+end
+play 5 tn
+play 4 t0
+opt 0
+opt 0
+pick choice 0
+confirm
+opt 0
+play 4 tn
+play 1 tn
+end
+play 1 tn
+play 4 tn
+end
+play 4 tn
+play 1 tn
+play 5 tn
+play 0 t2
+play 1 t0
+end
+play 4 t0
+opt 0
+opt 0
+pick choice 2
+confirm
+opt 0
+play 0 tn
+play 0 tn
+play 0 tn
+play 2 t0
+end
+play 2 tn
+play 0 t0
+end
+play 3 tn
+play 1 t0
+play 3 tn
+end
+play 3 tn
+play 4 t0
+play 2 tn
+end
+play 4 tn
+play 2 t0
+end
+play 4 tn
+play 0 t0
+opt 0
+opt 1
+pick choice 2
+discard_potion 1
+opt 0
+confirm
+opt 0
+play 3 tn
+play 2 tn
+end
+play 3 t1
+play 2 t1
+play 2 tn
+end
+play 1 t0
+play 3 tn
+end
+play 2 tn
+potion 1 tn
+pick choice 1
+play 7 tn
+play 1 t4
+play 4 t4
+end
+play 3 t4
+play 1 t4
+opt 0
+opt 1
+opt 1
+skip
+opt 0
+confirm
+opt 0
+opt 1
+pick grid 9
+confirm
+confirm
+opt 0
+play 1 tn
+play 4 tn
+end
+play 1 tn
+play 2 tn
+play 3 t2
+play 2 t2
+play 2 t2
+play 0 t2
+end
+potion 1 tn
+play 2 tn
+play 4 tn
+play 2 tn
+end
+play 5 t0
+play 4 tn
+play 2 t0
+end
+play 0 tn
+play 2 tn
+play 8 t1
+play 5 t1
+end
+play 6 tn
+play 2 tn
+play 3 tn
+end
+play 1 tn
+play 0 t1
+end
+play 7 t1
+play 0 t1
+opt 0
+opt 1
+opt 0
+opt 0
+pick choice 1
+confirm
+opt 0
+opt 0
+opt 0
+confirm
+opt 0
+play 4 tn
+play 4 tn
+play 3 t0
+end
+play 1 tn
+play 4 tn
+end
+play 3 tn
+play 1 tn
+play 5 t0
+play 4 tn
+play 2 t0
+end
+play 4 tn
+play 3 tn
+play 1 tn
+play 0 t0
+end
+play 1 tn
+play 2 tn
+play 1 t0
+play 0 tn
+end
+play 0 tn
+play 3 tn
+play 3 t0
+play 3 t0
+play 3 t0
+opt 0
+discard_potion 1
+opt 1
+opt 0
+confirm
+opt 0
+opt 0
+opt 0
+opt 0
+opt 0
+opt 0
+confirm
+opt 0
+opt 0
+play 1 tn
+play 0 tn
+play 2 tn
+end
+play 0 tn
+play 2 tn
+end
+play 0 tn
+play 7 tn
+play 6 tn
+end
+play 1 tn
+play 5 t0
+play 3 tn
+play 3 tn
+play 4 t0
+play 0 t0
+end
+play 3 t0
+play 2 tn
+end
+play 3 t0
+play 1 tn
+end
+play 4 tn
+play 0 tn
+play 3 t0
+play 1 t0
+opt 0
+opt 1
+pick choice 0
+confirm
+opt 0
+play 4 tn
+play 1 tn
+play 0 tn
+play 2 t0
+play 5 t0
+play 0 tn
+end
+play 4 tn
+play 2 tn
+play 1 t0
+end
+play 1 t0
+end
+play 0 tn
+play 2 tn
+play 2 tn
+end
+play 3 tn
+play 4 t0
+play 3 tn
+play 1 t0
+play 2 t1
+end
+play 4 tn
+play 0 tn
+play 2 t1
+play 2 t1
+play 3 tn
+play 1 tn
+end
+play 3 t1
+play 3 t1
+play 1 t1
+end
+play 3 tn
+play 0 tn
+play 0 tn
+play 1 tn
+play 1 t1
+end
+play 4 t1
+opt 0
+confirm
+opt 0
+potion 0 tn
+pick choice 2
+play 5 t0
+play 1 t0
+play 3 t0
+play 2 tn
+end
+play 3 tn
+play 2 tn
+end
+play 1 tn
+play 2 tn
+play 0 tn
+play 6 tn
+play 3 tn
+play 5 t1
+pick grid 8
+end
+play 0 tn
+play 1 t0
+play 1 t0
+end
+play 4 t0
+play 1 t0
+opt 0
+opt 0
+opt 0
+pick choice 1
+confirm
+opt 1
+opt 1
+pick grid 12
+confirm
+confirm
+opt 0
+play 4 tn
+play 2 tn
+play 2 tn
+potion 0 tn
+end
+play 3 tn
+play 2 tn
+play 2 tn
+play 0 tn
+end
+play 4 tn
+play 6 tn
+play 6 tn
+end
+play 3 tn
+play 5 tn
+play 3 tn
+play 4 t0
+play 0 t2
+play 5 t1
+play 3 t2
+end
+play 4 tn
+play 1 tn
+play 6 tn
+play 1 t1
+play 1 t1
+play 2 t1
+end
+play 3 tn
+play 3 t2
+play 4 tn
+play 5 t1
+play 2 tn
+play 8 tn
+play 6 tn
+play 1 t1
+play 5 tn
+play 5 t1
+end
+play 0 tn
+play 3 tn
+play 2 tn
+play 0 t1
+play 2 t1
+end
+play 4 tn
+play 0 tn
+play 4 tn
+play 4 tn
+play 0 t1
+play 4 t1
+end
+play 4 t1
+play 0 tn
+play 3 tn
+play 3 t1
+play 0 tn
+play 4 t1
+play 4 t1
+opt 0
+opt 0
+opt 0
+pick choice 1
+confirm
+opt 0
+opt 2
+confirm
+opt 1
+play 4 tn
+play 4 tn
+play 1 tn
+play 2 t0
+end
+play 1 tn
+play 3 tn
+play 3 t0
+play 1 t0
+end
+play 5 t0
+potion 0 tn
+pick grid 11
+play 8 t0
+play 7 tn
+end
+play 6 tn
+play 8 t0
+play 7 tn
+play 1 tn
+end
+play 7 tn
+play 4 tn
+play 0 t0
+play 4 tn
+play 3 t0
+opt 0
+opt 0
+confirm
+opt 0
+opt 0
+opt 2
+opt 8
+pick grid 20
+skip
+confirm
+opt 1
+opt 0
+play 4 tn
+play 3 tn
+potion 0 tn
+end
+play 1 tn
+play 3 tn
+play 3 tn
+play 3 t0
+end
+play 2 tn
+play 2 tn
+play 5 t0
+play 4 t0
+play 0 tn
+end
+play 6 tn
+play 5 t0
+play 5 t0
+play 5 tn
+end
+play 3 t0
+play 2 t0
+end
+play 0 tn
+play 1 tn
+play 4 t0
+play 0 t0
+end
+play 3 tn
+play 3 tn
+play 1 tn
+play 4 tn
+end
+play 5 tn
+play 4 tn
+play 5 tn
+play 4 t0
+end
+play 4 t0
+play 2 t0
+opt 0
+opt 1
+opt 1
+pick choice 0
+opt 0
+confirm
+opt 0
+play 4 tn
+play 3 tn
+play 8 tn
+play 9 tn
+play 4 tn
+play 9 t0
+play 3 tn
+play 8 t0
+play 0 t2
+play 3 tn
+end
+play 4 tn
+play 4 tn
+play 4 tn
+pick hand 4
+confirm
+play 5 t2
+play 4 tn
+end
+play 3 tn
+play 7 tn
+play 4 t0
+play 5 tn
+end
+play 4 tn
+play 2 t1
+play 4 tn
+play 3 t1
+end
+play 2 t1
+play 0 tn
+play 1 tn
+play 1 tn
+play 4 tn
+end
+play 4 tn
+play 3 t2
+play 3 t2
+opt 0
+opt 1
+pick choice 0
+confirm
+opt 0
+opt 0
+opt 0
+opt 0
+opt 0
+opt 1
+pick grid 7
+confirm
+confirm
+opt 0
+play 4 tn
+play 1 tn
+end
+play 6 tn
+play 0 tn
+pick hand 2
+confirm
+play 7 tn
+play 2 tn
+play 1 tn
+play 5 tn
+play 4 tn
+play 3 tn
+play 2 tn
+play 0 t1
+play 2 t4
+end
+play 5 tn
+play 1 tn
+play 5 tn
+play 2 tn
+play 3 t0
+play 4 tn
+pick hand 4
+confirm
+play 9 tn
+play 6 tn
+play 3 t3
+play 4 tn
+play 6 t2
+play 3 tn
+end
+play 2 tn
+pick hand 2
+confirm
+play 7 tn
+play 0 t2
+play 4 tn
+play 5 tn
+pick hand 3
+confirm
+play 6 tn
+play 5 t2
+play 4 t2
+play 1 tn
+play 8 tn
+end
+play 2 tn
+pick hand 5
+confirm
+play 6 tn
+play 0 tn
+end
+play 3 tn
+play 0 tn
+play 2 tn
+play 7 tn
+play 0 t3
+play 2 t3
+opt 0
+opt 0
+opt 1
+pick choice 0
+discard_potion 0
+opt 0
+confirm
+opt 1
+opt 1
+pick grid 19
+confirm
+confirm
+opt 0
+opt 0
+opt 0
+opt 1
+confirm
+opt 0
+opt 0
+opt 2
+opt 2
+pick choice 2
+opt 0
+pick choice 1
+opt 0
+pick choice 1
+confirm
+opt 0
+opt 1
+opt 0
+skip
+confirm
+opt 0
+opt 2
+opt 1
+play 1 tn
+play 3 tn
+play 0 tn
+play 4 t0
+play 1 t0
+play 3 t0
+end
+play 0 tn
+play 1 tn
+play 0 tn
+pick hand 1
+confirm
+end
+play 5 tn
+play 0 tn
+play 3 tn
+play 2 tn
+play 3 t0
+play 4 tn
+play 6 tn
+play 4 tn
+pick hand 0
+confirm
+end
+play 0 tn
+play 3 tn
+pick hand 0
+pick hand 1
+pick hand 1
+pick hand 0
+confirm
+play 4 tn
+pick hand 3
+confirm
+play 2 tn
+play 1 tn
+play 4 tn
+pick hand 7
+confirm
+end
+play 1 tn
+pick hand 3
+pick hand 1
+confirm
+play 2 t0
+play 2 t0
+play 3 tn
+play 4 tn
+play 5 t0
+end
+play 0 t0
+play 3 t0
+play 3 tn
+pick hand 2
+confirm
+play 4 tn
+pick hand 1
+confirm
+play 3 t0
+end
+opt 0
+confirm
+opt 0
+play 1 tn
+play 3 tn
+play 1 tn
+play 2 tn
+play 3 tn
+pick hand 1
+confirm
+play 0 tn
+play 2 t0
+play 6 t0
+play 3 t0
+end
+play 0 tn
+play 0 t0
+play 2 tn
+pick hand 2
+pick hand 2
+confirm
+play 3 tn
+pick hand 2
+confirm
+play 3 tn
+play 0 tn
+end
+play 5 tn
+pick hand 3
+confirm
+play 3 t0
+play 2 tn
+end
+play 2 t0
+play 4 tn
+pick hand 2
+confirm
+play 3 tn
+play 2 tn
+play 4 tn
+play 1 tn
+pick hand 7
+pick hand 5
+pick hand 1
+confirm
+play 4 tn
+pick hand 1
+confirm
+end
+potion 0 tn
+pick grid 2
+play 5 tn
+pick hand 3
+confirm
+play 4 t0
+play 5 tn
+play 1 tn
+pick hand 6
+confirm
+play 7 t0
+play 7 tn
+play 4 t0
+play 5 tn
+pick hand 0
+confirm
+play 6 t0
+play 3 t0
+opt 0
+opt 2
+opt 0
+opt 0
+opt 0
+skip
+confirm
+opt 0
+opt 2
+confirm
+opt 0
+play 4 tn
+play 4 tn
+play 7 tn
+play 4 tn
+play 5 tn
+end
+play 4 tn
+play 1 tn
+play 3 tn
+pick hand 2
+pick hand 3
+pick hand 2
+confirm
+play 3 tn
+play 2 tn
+play 7 tn
+play 0 tn
+play 2 tn
+end
+play 1 t0
+play 2 t0
+play 4 t1
+play 2 tn
+pick hand 4
+confirm
+play 3 tn
+pick hand 4
+confirm
+play 1 t2
+play 3 tn
+pick hand 2
+confirm
+play 4 tn
+play 1 tn
+play 8 tn
+pick hand 4
+confirm
+play 6 tn
+pick hand 4
+pick hand 4
+confirm
+play 3 t2
+play 3 t2
+end
+play 0 tn
+pick hand 0
+confirm
+play 3 tn
+play 4 t1
+play 1 t2
+play 0 t2
+play 1 tn
+play 0 t2
+end
+play 2 t2
+play 1 tn
+play 4 tn
+pick hand 1
+confirm
+play 3 tn
+play 2 t2
+play 3 t2
+play 3 t2
+play 2 tn
+pick hand 0
+confirm
+end
+play 0 tn
+play 0 t2
+play 4 tn
+pick hand 1
+confirm
+play 2 t2
+play 2 tn
+potion 0 tn
+play 1 t2
+play 0 t2
+play 2 tn
+play 2 t2
+play 0 t2
+end
+play 2 t2
+play 5 tn
+play 5 t2
+play 0 t2
+play 4 tn
+play 2 t2
+play 3 t2
+play 3 t2
+play 0 tn
+play 3 t2
+play 2 t2
+play 0 tn
+pick hand 1
+confirm
+play 0 t2
+confirm
+play 1 tn
+play 7 tn
+pick hand 5
+confirm
+play 5 tn
+end
+play 1 t1
+play 0 tn
+pick hand 4
+confirm
+play 0 tn
+play 6 tn
+play 1 tn
+play 2 tn
+play 1 tn
+play 0 tn
+pick hand 7
+confirm
+play 6 tn
+play 9 tn
+play 7 tn
+play 3 tn
+pick hand 5
+pick hand 4
+confirm
+play 4 t0
+end
+play 0 tn
+play 3 tn
+play 2 t1
+play 3 tn
+play 1 tn
+play 0 tn
+play 0 t1
+end
+play 0 tn
+play 5 tn
+pick hand 4
+confirm
+play 5 tn
+play 6 tn
+play 8 tn
+play 6 t1
+play 2 t1
+end
+play 2 tn
+play 3 tn
+pick hand 5
+confirm
+play 6 tn
+play 7 tn
+play 0 t1
+play 2 t1
+play 5 t1
+end
+play 2 tn
+play 6 tn
+play 4 t1
+play 7 tn
+pick hand 6
+confirm
+play 6 tn
+play 7 t0
+play 8 t0
+play 5 t0
+play 5 tn
+play 2 tn
+play 0 tn
+pick hand 4
+confirm
+play 0 t0
+play 4 tn
+end
+play 6 tn
+play 4 tn
+play 2 t0
+play 3 tn
+play 1 t0
+play 2 t0
+play 0 t0
+play 2 t0
+end
+play 3 tn
+play 1 tn
+play 0 t1
+play 4 tn
+pick hand 1
+confirm
+play 6 tn
+pick hand 4
+confirm
+play 1 t1
+play 2 t1
+play 0 t1
+confirm
+opt 0
+opt 0
+opt 0
+opt 0
+opt 0
+opt 0
+confirm
+opt 0
+opt 0
+opt 9
+opt 11
+skip
+confirm
+opt 0
+play 0 tn
+play 1 t1
+play 2 tn
+play 3 tn
+play 1 tn
+pick hand 2
+pick hand 1
+confirm
+play 3 tn
+pick hand 1
+confirm
+play 2 tn
+play 0 t1
+play 0 tn
+play 6 tn
+potion 0 tn
+pick hand 3
+pick hand 1
+pick hand 1
+pick hand 1
+confirm
+play 1 tn
+play 0 t1
+end
+play 5 tn
+pick hand 5
+confirm
+play 5 tn
+pick hand 3
+confirm
+play 6 tn
+pick hand 2
+confirm
+play 5 tn
+end
+play 5 tn
+pick hand 3
+confirm
+play 4 tn
+pick hand 1
+confirm
+play 3 t0
+play 3 tn
+play 1 tn
+play 9 tn
+pick hand 4
+confirm
+play 1 t0
+end
+play 1 t1
+play 0 tn
+pick hand 3
+confirm
+play 1 tn
+play 7 t1
+play 7 tn
+pick hand 2
+confirm
+play 0 t1
+play 3 tn
+play 6 t1
+play 5 t1
+play 5 t0
+play 4 tn
+play 5 t0
+play 4 t0
+play 3 tn
+play 4 t0
+opt 0
+opt 1
+opt 0
+confirm
+opt 0
+play 1 tn
+potion 0 tn
+end
+play 1 tn
+play 2 tn
+play 2 tn
+play 1 tn
+end
+play 1 tn
+play 5 tn
+pick hand 2
+confirm
+play 9 tn
+play 4 t0
+play 4 t0
+play 2 tn
+pick hand 6
+confirm
+play 8 t0
+play 7 tn
+pick hand 5
+confirm
+play 5 tn
+play 3 tn
+play 9 tn
+pick hand 6
+pick hand 5
+pick hand 0
+confirm
+play 7 tn
+play 3 tn
+play 2 tn
+play 4 tn
+play 8 t0
+end
+play 4 tn
+play 2 tn
+pick hand 0
+confirm
+play 1 t0
+play 1 t0
+play 0 tn
+pick hand 3
+pick hand 4
+pick hand 0
+confirm
+play 3 t0
+play 4 tn
+end
+play 2 tn
+pick hand 2
+confirm
+play 3 tn
+play 2 tn
+play 2 t0
+play 5 tn
+play 5 tn
+play 0 t0
+play 0 t0
+end
+play 1 tn
+play 6 tn
+pick hand 3
+confirm
+play 6 tn
+play 3 tn
+pick hand 7
+confirm
+play 2 tn
+play 5 tn
+play 2 t0
+play 2 t0
+play 2 t0
+end
+play 3 t0
+play 1 tn
+play 1 tn
+end
+play 1 tn
+play 4 tn
+play 1 tn
+play 3 tn
+end
+play 0 tn
+play 0 t0
+confirm

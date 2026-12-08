@@ -20,14 +20,13 @@ use pyo3::prelude::*;
 use pyo3::types::{PyBool, PyDict, PyList};
 use std::path::PathBuf;
 use sts_env::buffers::{FinalPool, ObsBlock, Ring};
-use sts_env::config::{AutoPolicy, EnvConfig, decision_kind_code};
+use sts_env::config::EnvConfig;
+use sts_env::config_source::{self, ConfigSource, GameConfig};
 use sts_env::layout::{ACTION_COUNT, LAYOUT, LAYOUT_VERSION};
 use sts_env::schema::{Dtype, OBS_TABLES, RING_ONLY, T_FINAL_GEN, TableSpec};
 use sts_env::seed;
-use sts_env::sts::{
-    Episode, ExamConfig, ExamHeal, Sampler, ScenarioPick, Scenarios, StsConfig, StsGame,
-};
-use sts_env::toy::{ToyConfig, ToyGame};
+use sts_env::sts::StsGame;
+use sts_env::toy::ToyGame;
 use sts_env::{CoreError, EnvGame, VecEnvCore};
 
 mod engine_episode;
@@ -66,14 +65,6 @@ macro_rules! with_core {
             Core::Toy($c) => $body,
         }
     };
-}
-
-/// A parsed `config`: the env settings and the game with its own settings (one per env built;
-/// the size gap of the variants costs nothing, as [`Core`]'s).
-#[allow(clippy::large_enum_variant)]
-enum GameConfig {
-    Sts(StsConfig),
-    Toy(ToyConfig),
 }
 
 fn core_err(e: CoreError) -> PyErr {
@@ -309,476 +300,86 @@ fn all_ranges(ring: Option<&RingBufs>, fin: Option<&FinalBufs>) -> Vec<(usize, u
     v
 }
 
-fn get<'py, T: FromPyObjectOwned<'py>>(d: &Bound<'py, PyDict>, key: &str) -> PyResult<Option<T>> {
-    match d.get_item(key)? {
-        None => Ok(None),
-        Some(v) if v.is_none() => Ok(None),
-        Some(v) => v.extract::<T>().map(Some).map_err(|e| {
-            let e: PyErr = e.into();
-            PyValueError::new_err(format!("config[{key:?}]: {e}"))
-        }),
-    }
-}
+/// A Python config dict, read through `sts_env::config_source` (the one parser every binding
+/// shares).
+struct PyDictSource<'py>(Bound<'py, PyDict>);
 
-const ENV_KEYS: &[&str] = &[
-    "game",
-    "sts",
-    "decision_cap",
-    "turn_cap",
-    "stall_turns",
-    "turn_stall_plays",
-    "caps_lose",
-    "stall_best",
-    "revive_turn_cap",
-    "auto",
-    "single_legal_auto",
-    "final_obs",
-    "illegal",
-    "hand_dmg",
-    "max_auto_chain",
-    "max_start_attempts",
-    "crash_dir",
-    "toy",
-];
-/// A config's ascension levels: one level (an int) or a list of ints. A Python bool is an int
-/// subclass, so `True` would extract as 1: bools are refused outright.
-fn ascension_levels(v: &Bound<'_, PyAny>, key: &str) -> PyResult<Vec<i32>> {
-    let bad = || {
-        PyValueError::new_err(format!(
-            "sts config: {key} must be an int or a list of ints (not a bool)"
-        ))
-    };
-    let is_bool = |x: &Bound<'_, PyAny>| x.is_instance_of::<PyBool>();
-    if is_bool(v) {
-        return Err(bad());
-    }
-    if let Ok(a) = v.extract::<i32>() {
-        return Ok(vec![a]);
-    }
-    let items = v.extract::<Vec<Bound<'_, PyAny>>>().map_err(|_| bad())?;
-    let mut levels = Vec::with_capacity(items.len());
-    for x in &items {
-        if is_bool(x) {
-            return Err(bad());
-        }
-        levels.push(x.extract::<i32>().map_err(|_| bad())?);
-    }
-    Ok(levels)
-}
-
-const STS_KEYS: &[&str] = &[
-    "character",
-    "episode",
-    "neow_fraction",
-    "final_act",
-    "neow_ascension",
-    "sampler",
-    "hp_min",
-    "encounters",
-    "hp",
-    "max_hp",
-    "debug_hand_dmg_hash",
-    "free_kill",
-    "gold_escrow",
-    "key_forfeit",
-    "auto_claim_potions",
-    "deck_select_no_potions",
-    "afterstate_nodes",
-    "match_game_auto",
-    "match_game_solver",
-    "discard_only_for_waiting_potion",
-    "run_ends_at_kill",
-    "secret_portal_decline",
-    "deck_extra",
-    "relics_extra",
-    "potions",
-    "potions_random",
-    "content",
-    "ascension",
-    "scenarios",
-    "scenario_pick",
-    "exam",
-];
-/// The keys of `sts.exam` (the Act-2 exam, schema 1.12).
-const EXAM_KEYS: &[&str] = &["encounters", "heal"];
-/// The `sts` keys only the uniform sampler takes.
-const UNIFORM_KEYS: &[&str] = &["encounters", "hp", "max_hp"];
-/// The `sts` keys the file sampler refuses besides [`UNIFORM_KEYS`] and `hp_min`: they would
-/// change the scenarios' loadouts (`ascension` is refused unless 0, by `StsConfig::validate`).
-const FILE_REFUSED_KEYS: &[&str] = &["deck_extra", "relics_extra", "potions", "potions_random"];
-const TOY_KEYS: &[&str] = &[
-    "max_hp",
-    "potion_chance_pct",
-    "encounter",
-    "panic_per_mille",
-];
-
-fn check_keys(d: &Bound<'_, PyDict>, allowed: &[&str], what: &str) -> PyResult<()> {
-    for k in d.keys() {
-        let k: String = k.extract()?;
-        if !allowed.contains(&k.as_str()) {
-            return Err(PyValueError::new_err(format!(
-                "unknown {what} key {k:?} (allowed: {allowed:?})"
-            )));
+impl<'py> PyDictSource<'py> {
+    fn typed<T: FromPyObjectOwned<'py>>(&self, key: &str) -> Result<Option<T>, String> {
+        match self.0.get_item(key).map_err(|e| e.to_string())? {
+            None => Ok(None),
+            Some(v) if v.is_none() => Ok(None),
+            Some(v) => v.extract::<T>().map(Some).map_err(|e| {
+                let e: PyErr = e.into();
+                format!("config[{key:?}]: {e}")
+            }),
         }
     }
-    Ok(())
 }
 
+impl<'py> ConfigSource for PyDictSource<'py> {
+    fn keys(&self) -> Result<Vec<String>, String> {
+        self.0
+            .keys()
+            .iter()
+            .map(|k| k.extract::<String>().map_err(|e| e.to_string()))
+            .collect()
+    }
+    fn contains(&self, key: &str) -> Result<bool, String> {
+        Ok(self.0.get_item(key).map_err(|e| e.to_string())?.is_some())
+    }
+    fn bool(&self, key: &str) -> Result<Option<bool>, String> {
+        self.typed(key)
+    }
+    fn int(&self, key: &str) -> Result<Option<i64>, String> {
+        self.typed(key)
+    }
+    fn float(&self, key: &str) -> Result<Option<f64>, String> {
+        self.typed(key)
+    }
+    fn string(&self, key: &str) -> Result<Option<String>, String> {
+        self.typed(key)
+    }
+    fn strings(&self, key: &str) -> Result<Option<Vec<String>>, String> {
+        self.typed(key)
+    }
+    /// A Python bool is an int subclass, so `True` would extract as 1: bools are refused.
+    fn ints(&self, key: &str) -> Result<Option<Vec<i64>>, String> {
+        let Some(v) = self.typed::<Bound<'py, PyAny>>(key)? else {
+            return Ok(None);
+        };
+        let int = |x: &Bound<'py, PyAny>| {
+            if x.is_instance_of::<PyBool>() {
+                return Err(String::new());
+            }
+            x.extract::<i64>().map_err(|_| String::new())
+        };
+        if let Ok(a) = int(&v) {
+            return Ok(Some(vec![a]));
+        }
+        if v.is_instance_of::<PyBool>() {
+            return Err(String::new());
+        }
+        let items = v
+            .extract::<Vec<Bound<'py, PyAny>>>()
+            .map_err(|_| String::new())?;
+        items.iter().map(int).collect::<Result<_, _>>().map(Some)
+    }
+    fn path(&self, key: &str) -> Result<Option<PathBuf>, String> {
+        self.typed(key)
+    }
+    fn table(&self, key: &str) -> Result<Option<Self>, String> {
+        Ok(self.typed::<Bound<'py, PyDict>>(key)?.map(PyDictSource))
+    }
+    fn detached<R: Send>(&self, f: impl FnOnce() -> R + Send) -> R {
+        self.0.py().detach(f)
+    }
+}
+
+/// The env and game configs of a Python config dict (`None`: every default).
 fn parse_config(cfg: Option<&Bound<'_, PyDict>>) -> PyResult<(EnvConfig, GameConfig)> {
-    let mut env = EnvConfig::default();
-    let Some(d) = cfg else {
-        return Ok((env, GameConfig::Sts(StsConfig::default())));
-    };
-    check_keys(d, ENV_KEYS, "config")?;
-    let game = get::<String>(d, "game")?.unwrap_or_else(|| StsGame::NAME.to_string());
-    if game != StsGame::NAME && game != ToyGame::NAME {
-        return Err(PyValueError::new_err(format!(
-            "game {game:?} is not available (have: 'sts', the real engine, and 'toy', the \
-             placeholder test fixture)"
-        )));
-    }
-    for (key, owner) in [("sts", StsGame::NAME), ("toy", ToyGame::NAME)] {
-        if game != owner && d.get_item(key)?.is_some() {
-            return Err(PyValueError::new_err(format!(
-                "config[{key:?}] configures game {owner:?}, but game is {game:?}"
-            )));
-        }
-    }
-    if let Some(v) = get(d, "decision_cap")? {
-        env.decision_cap = v;
-    }
-    if let Some(v) = get(d, "turn_cap")? {
-        env.turn_cap = v;
-    }
-    if let Some(v) = get(d, "stall_turns")? {
-        env.stall_turns = v;
-    }
-    if let Some(v) = get(d, "turn_stall_plays")? {
-        env.turn_stall_plays = v;
-    }
-    if let Some(v) = get(d, "caps_lose")? {
-        env.caps_lose = v;
-    }
-    if let Some(v) = get(d, "stall_best")? {
-        env.stall_best = v;
-    }
-    if let Some(v) = get(d, "revive_turn_cap")? {
-        env.revive_turn_cap = v;
-    }
-    if let Some(v) = get(d, "single_legal_auto")? {
-        env.single_legal_auto = v;
-    }
-    if let Some(v) = get(d, "hand_dmg")? {
-        env.hand_dmg = v;
-    }
-    if let Some(v) = get(d, "max_auto_chain")? {
-        env.max_auto_chain = v;
-    }
-    if let Some(v) = get(d, "max_start_attempts")? {
-        env.max_start_attempts = v;
-    }
-    if let Some(v) = get::<String>(d, "crash_dir")? {
-        env.crash_dir = Some(PathBuf::from(v));
-    }
-    if let Some(v) = get::<String>(d, "final_obs")? {
-        env.final_obs_all_done = match v.as_str() {
-            "truncated" => false,
-            "all" => true,
-            _ => {
-                return Err(PyValueError::new_err(
-                    "final_obs must be 'truncated' or 'all'",
-                ));
-            }
-        };
-    }
-    if let Some(v) = get::<String>(d, "illegal")? {
-        env.raise_on_illegal = match v.as_str() {
-            "flag" => false,
-            "raise" => true,
-            _ => return Err(PyValueError::new_err("illegal must be 'flag' or 'raise'")),
-        };
-    }
-    if let Some(auto) = get::<Bound<'_, PyDict>>(d, "auto")? {
-        for (k, v) in auto.iter() {
-            let kind =
-                decision_kind_code(&k.extract::<String>()?).map_err(PyValueError::new_err)?;
-            let pol = AutoPolicy::parse(&v.extract::<String>()?).map_err(PyValueError::new_err)?;
-            env.auto[kind] = pol;
-        }
-    }
-    if game == StsGame::NAME {
-        let mut sts = StsConfig::default();
-        // The scenario file's path (`sts.scenarios`), loaded once the content mode is known.
-        let mut scenarios: Option<PathBuf> = None;
-        if let Some(t) = get::<Bound<'_, PyDict>>(d, "sts")? {
-            check_keys(&t, STS_KEYS, "sts config")?;
-            // The class every episode plays (the multi-character port's step S9; absent or
-            // "ironclad": the Ironclad, the same config). Its starting HP is the Uniform
-            // sampler's default `max_hp` (the Ironclad's 80 as before), which `max_hp` sets.
-            if let Some(c) = get::<String>(&t, "character")? {
-                let class = sts_env::sts::parse_character(&c)
-                    .map_err(|e| PyValueError::new_err(format!("sts config: {e}")))?;
-                sts = sts.with_character(class);
-            }
-            // `episode` ("combat" | "act", schema 1.8; "run", M5) and `neow_fraction` (act and
-            // run only); `neow_ascension` with `ascension` below. A run episode's decision cap
-            // defaults to `RUN_DECISION_CAP` and its combats' turn cap to `RUN_TURN_CAP` when the
-            // config names none.
-            if let Some(e) = get::<String>(&t, "episode")? {
-                sts.episode = Episode::parse(&e)
-                    .map_err(|e| PyValueError::new_err(format!("sts config: {e}")))?;
-                if sts.episode == Episode::Run && get::<u32>(d, "decision_cap")?.is_none() {
-                    env.decision_cap = sts_env::sts::RUN_DECISION_CAP;
-                }
-                if sts.episode == Episode::Run && get::<u32>(d, "turn_cap")?.is_none() {
-                    env.turn_cap = sts_env::sts::RUN_TURN_CAP;
-                }
-            }
-            if let Some(f) = get::<f64>(&t, "neow_fraction")? {
-                sts.neow_fraction = f as f32;
-            }
-            // The final act (Neow starts, and row starts from rows that carry it, HL-ENG): left
-            // out, the env's default (`StsConfig::plays_final_act`: on for act and run episodes
-            // since HEART-ROWS); `StsConfig::validate` owns the rules.
-            if let Some(b) = get::<bool>(&t, "final_act")? {
-                sts.final_act = Some(b);
-            }
-            // The Act-2 exam (schema 1.12): `{"encounters": [...], "heal": "ascension"}`, act
-            // episodes only (`StsConfig::validate`).
-            if let Some(x) = get::<Bound<'_, PyDict>>(&t, "exam")? {
-                check_keys(&x, EXAM_KEYS, "sts.exam config")?;
-                let encounters = get::<Vec<String>>(&x, "encounters")?.ok_or_else(|| {
-                    PyValueError::new_err("sts config: exam needs encounters (a list of keys)")
-                })?;
-                let heal = match get::<String>(&x, "heal")? {
-                    None => ExamHeal::default(),
-                    Some(h) => ExamHeal::parse(&h)
-                        .map_err(|e| PyValueError::new_err(format!("sts config: {e}")))?,
-                };
-                sts.exam = Some(ExamConfig {
-                    encounters: encounters
-                        .iter()
-                        .map(|n| StsConfig::parse_encounter(n))
-                        .collect::<Result<_, _>>()
-                        .map_err(|e| PyValueError::new_err(format!("sts config: exam: {e}")))?,
-                    heal,
-                });
-            }
-            let name = get::<String>(&t, "sampler")?.unwrap_or_else(|| "uniform".to_string());
-            sts.sampler = Sampler::parse(&name, get(&t, "hp_min")?)
-                .map_err(|e| PyValueError::new_err(format!("sts config: {e}")))?;
-            let file = matches!(sts.sampler, Sampler::File { .. });
-            if let Some(p) = get::<String>(&t, "scenario_pick")? {
-                if !file {
-                    return Err(PyValueError::new_err(format!(
-                        "sts config: scenario_pick applies to the file sampler only (sampler is \
-                         {name:?})"
-                    )));
-                }
-                sts.sampler = Sampler::File {
-                    pick: ScenarioPick::parse(&p)
-                        .map_err(|e| PyValueError::new_err(format!("sts config: {e}")))?,
-                };
-            }
-            if sts.sampler != Sampler::Uniform {
-                for k in UNIFORM_KEYS {
-                    if t.get_item(k)?.is_some() {
-                        let why = if file {
-                            "plays each scenario's encounter and HP as written"
-                        } else {
-                            "draws its own encounter and HP (hp_min sets the HP range)"
-                        };
-                        return Err(PyValueError::new_err(format!(
-                            "sts config: {k:?} applies to the uniform sampler only; sampler \
-                             {name:?} {why}"
-                        )));
-                    }
-                }
-            }
-            if file {
-                for k in FILE_REFUSED_KEYS {
-                    if t.get_item(k)?.is_some() {
-                        return Err(PyValueError::new_err(format!(
-                            "sts config: {k:?} does not apply to the file sampler, which plays \
-                             each scenario's loadout as written"
-                        )));
-                    }
-                }
-            }
-            // A `str` or any `os.PathLike`.
-            scenarios = get::<PathBuf>(&t, "scenarios")?;
-            if let Some(v) = get(&t, "debug_hand_dmg_hash")? {
-                sts.debug_hand_dmg_hash = v;
-            }
-            // The free-kill export (schema 1.17; off by default): `scalars` 53-56.
-            if let Some(v) = get(&t, "free_kill")? {
-                sts.free_kill = v;
-            }
-            // The thieves' escrow and the fight's permanent gold (schema 1.24; off by default):
-            // `monsters` 21-22, and `events` 28-31 in act and run episodes.
-            if let Some(v) = get(&t, "gold_escrow")? {
-                sts.gold_escrow = v;
-            }
-            // The key forfeit (schema 1.25; off by default; run episodes under the final act):
-            // the outcome FORFEIT and `ep_stats.forfeit_keys`.
-            if let Some(v) = get(&t, "key_forfeit")? {
-                sts.key_forfeit = v;
-            }
-            // Reward potions claimed by the env (2026-10-20; on by default since 2026-11-01,
-            // `false` the agent's claims of before; no schema change):
-            // `StsConfig::auto_claim_potions`.
-            if let Some(v) = get(&t, "auto_claim_potions")? {
-                sts.auto_claim_potions = v;
-            }
-            // No potion verbs at DECK_SELECT (2026-10-27; on by default since 2026-11-01,
-            // `false` the potion verbs of before; no schema change):
-            // `StsConfig::deck_select_no_potions`.
-            if let Some(v) = get(&t, "deck_select_no_potions")? {
-                sts.deck_select_no_potions = v;
-            }
-            // Afterstate nodes (2026-10-28; on by default since 2026-11-01, `false` the
-            // single-legal auto-steps of before; no schema change): out of combat no
-            // single-legal decision is auto-applied. `StsConfig::afterstate_nodes`.
-            if let Some(v) = get(&t, "afterstate_nodes")? {
-                sts.afterstate_nodes = v;
-            }
-            // Match and Keep by rule (2026-10-31; on by default since the same day, `false` the
-            // agent's picks of before; no schema change): the env flips the lowest face-down
-            // position at every MATCH_GAME decision. `StsConfig::match_game_auto`.
-            if let Some(v) = get(&t, "match_game_auto")? {
-                sts.match_game_auto = v;
-            }
-            // Match and Keep's picks by the public-belief expectimax instead of the lowest
-            // position (off by default; read only with `match_game_auto`).
-            // `StsConfig::match_game_solver`.
-            if let Some(v) = get(&t, "match_game_solver")? {
-                sts.match_game_solver = v;
-            }
-            // Discards only for a waiting potion (the user's rule of 2026-10-29; on by default
-            // since 2026-11-02, `false` the discards of before; no schema change): DISCARD_POTION
-            // masked unless every slot is full, no Sozu, and a potion waits at the decision.
-            // `StsConfig::discard_only_for_waiting_potion`.
-            if let Some(v) = get(&t, "discard_only_for_waiting_potion")? {
-                sts.discard_only_for_waiting_potion = v;
-            }
-            // A run-ending kill is terminal at the killing step (the user's rule of 2026-11-03; on
-            // by default since the same day, `false` the trailing Proceed row of before; no schema
-            // change): the Proceed of a done boss room whose click ends the run is an auto-step of
-            // the killing step. `StsConfig::run_ends_at_kill`.
-            if let Some(v) = get(&t, "run_ends_at_kill")? {
-                sts.run_ends_at_kill = v;
-            }
-            // The Secret Portal by rule (the user's rule of 2026-11-11; on by default since the
-            // same day, `false` the agent's own choice of before; no schema change): the env
-            // clicks leave at the Secret Portal's first page. `StsConfig::secret_portal_decline`.
-            if let Some(v) = get(&t, "secret_portal_decline")? {
-                sts.secret_portal_decline = v;
-            }
-            if let Some(v) = get::<Vec<String>>(&t, "encounters")? {
-                sts.encounters = v
-                    .iter()
-                    .map(|n| StsConfig::parse_encounter(n))
-                    .collect::<Result<_, _>>()
-                    .map_err(PyValueError::new_err)?;
-            }
-            if let Some(v) = get(&t, "max_hp")? {
-                sts.max_hp = v;
-            }
-            if let Some(v) = get(&t, "hp")? {
-                sts.hp = Some(v);
-            }
-            if let Some(v) = get::<Vec<String>>(&t, "deck_extra")? {
-                sts.deck_extra = v
-                    .iter()
-                    .map(|n| StsConfig::parse_card(n))
-                    .collect::<Result<_, _>>()
-                    .map_err(|e| PyValueError::new_err(format!("sts config: deck_extra: {e}")))?;
-            }
-            if let Some(v) = get::<Vec<String>>(&t, "relics_extra")? {
-                sts.relics_extra = v
-                    .iter()
-                    .map(|n| StsConfig::parse_relic(n))
-                    .collect::<Result<_, _>>()
-                    .map_err(|e| PyValueError::new_err(format!("sts config: relics_extra: {e}")))?;
-            }
-            if let Some(v) = get::<Vec<String>>(&t, "potions")? {
-                sts.potions = v
-                    .iter()
-                    .map(|n| StsConfig::parse_potion(n))
-                    .collect::<Result<_, _>>()
-                    .map_err(|e| PyValueError::new_err(format!("sts config: potions: {e}")))?;
-            }
-            if let Some(v) = get(&t, "potions_random")? {
-                sts.potions_random = v;
-            }
-            if let Some(v) = get::<String>(&t, "content")? {
-                sts.content = StsConfig::parse_content(&v)
-                    .map_err(|e| PyValueError::new_err(format!("sts config: {e}")))?;
-            }
-            // One level (an int) or the levels drawn per episode (a list of ints): `ascension`,
-            // and `neow_ascension` (the levels of the Neow starts).
-            for key in ["ascension", "neow_ascension"] {
-                if let Some(v) = t.get_item(key)?
-                    && !v.is_none()
-                {
-                    let levels = ascension_levels(&v, key)?;
-                    if key == "ascension" {
-                        sts.ascension = levels;
-                    } else {
-                        sts.neow_ascension = levels;
-                    }
-                }
-            }
-        }
-        // The file sampler's table: read and checked here, once per config (a VecEnv shares it
-        // between its slots; a live one's table is reused for the same file), without the GIL.
-        match (matches!(sts.sampler, Sampler::File { .. }), scenarios) {
-            (true, Some(path)) => {
-                let content = sts.content.clone();
-                let table = d
-                    .py()
-                    .detach(|| Scenarios::load(&path, content.as_deref()))
-                    .map_err(|e| PyValueError::new_err(format!("sts config: scenarios: {e}")))?;
-                sts.scenarios = Some(table);
-            }
-            (true, None) => {
-                return Err(PyValueError::new_err(
-                    "sts config: sampler \"file\" needs scenarios (a scenario file's path)",
-                ));
-            }
-            (false, Some(_)) => {
-                return Err(PyValueError::new_err(format!(
-                    "sts config: scenarios apply to the file sampler only (sampler is {:?})",
-                    sts.sampler.name()
-                )));
-            }
-            (false, None) => {}
-        }
-        sts.validate()
-            .map_err(|e| PyValueError::new_err(format!("sts config: {e}")))?;
-        return Ok((env, GameConfig::Sts(sts)));
-    }
-    let mut toy = ToyConfig::default();
-    if let Some(t) = get::<Bound<'_, PyDict>>(d, "toy")? {
-        check_keys(&t, TOY_KEYS, "toy config")?;
-        if let Some(v) = get(&t, "max_hp")? {
-            toy.max_hp = v;
-        }
-        if let Some(v) = get(&t, "potion_chance_pct")? {
-            toy.potion_chance_pct = v;
-        }
-        if let Some(v) = get::<u8>(&t, "encounter")? {
-            if !(1..=3).contains(&v) {
-                return Err(PyValueError::new_err("toy encounter must be 1, 2 or 3"));
-            }
-            toy.encounter = Some(v);
-        }
-        if let Some(v) = get(&t, "panic_per_mille")? {
-            toy.panic_per_mille = v;
-        }
-    }
-    Ok((env, GameConfig::Toy(toy)))
+    let src = cfg.map(|d| PyDictSource(d.clone()));
+    config_source::parse_config(src.as_ref()).map_err(PyValueError::new_err)
 }
 
 /// The batched env core. The Python class `sts_env.VecEnv` wraps it.
