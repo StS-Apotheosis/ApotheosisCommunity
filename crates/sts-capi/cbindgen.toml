@@ -11,7 +11,7 @@ usize_is_size_t = true
 
 [export]
 # The block and its parts are passed as bytes, so no signature names them: list them.
-include = ["StsStateBlock", "StsVerb"]
+include = ["StsStateBlock", "StsVerb", "StsRegion", "StsFieldTag"]
 
 [enum]
 rename_variants = "ScreamingSnakeCase"

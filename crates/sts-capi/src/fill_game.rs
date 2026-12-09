@@ -44,7 +44,7 @@ fn cap_check(field: impl FnOnce() -> String, len: usize, cap: usize) -> R<()> {
 /// The context of one fill: the game, its card ordinals and the name table.
 struct Cx<'a> {
     g: &'a Game,
-    ord: Ordinals,
+    ord: &'a Ordinals,
     names: &'a Names,
 }
 
@@ -101,11 +101,47 @@ pub fn fill_game(ep: &Episode, out: &mut StsStateBlock) -> R<()> {
     // SAFETY: every field of the block is an integer or an array of them, for which all-zero
     // bytes are a valid value.
     unsafe { std::ptr::write_bytes(out as *mut StsStateBlock, 0, 1) };
+    fill_zeroed(ep, &ep.ordinals(), out)
+}
+
+/// Zeroes what a fill may have written into `out`: the fixed records whole, and of the long
+/// lists (`monsters`, `cards`, `legal`) the first `n` entries. Bytes past a list's `n` are zero
+/// in any block this module wrote, so `out` is then all zero, as [`fill_game`] starts from.
+pub(crate) fn clear_written(out: &mut StsStateBlock) {
+    let (nm, nc, nl) = (
+        out.n_monsters as usize,
+        out.n_cards as usize,
+        out.n_legal as usize,
+    );
+    out.header = StsHeader::default();
+    out.run = StsRun::default();
+    out.rng = [StsRng::default(); STS_RNG_STREAMS];
+    zero(&mut out.player);
+    out.n_monsters = 0;
+    out.n_cards = 0;
+    out.n_legal = 0;
+    out.reserved = 0;
+    for m in &mut out.monsters[..nm.min(STS_MAX_MONSTERS)] {
+        zero(m);
+    }
+    out.cards[..nc.min(STS_MAX_CARDS)].fill(StsCard::default());
+    zero(&mut out.ui);
+    zero(&mut out.room);
+    out.legal[..nl.min(STS_MAX_LEGAL)].fill(StsLegal::default());
+}
+
+fn zero<T: Copy>(x: &mut T) {
+    // SAFETY: only block records (integers and arrays of them) are passed: all-zero is valid.
+    unsafe { std::ptr::write_bytes(x as *mut T, 0, 1) };
+}
+
+/// [`fill_game`] into an all-zero `out`, numbering cards by `ord` (the episode's ordinals).
+pub(crate) fn fill_zeroed(ep: &Episode, ord: &Ordinals, out: &mut StsStateBlock) -> R<()> {
     let names = names();
     let r = ep.last();
     let cx = Cx {
         g: &ep.game,
-        ord: ep.ordinals(),
+        ord,
         names,
     };
     out.header = StsHeader {

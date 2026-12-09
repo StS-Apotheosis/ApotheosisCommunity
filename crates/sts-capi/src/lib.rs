@@ -9,6 +9,11 @@
 //! no JSON in between (block.rs has the layout, `sts_layout_json` has it as data). The full
 //! canonical state, or any part of it, is still there as JSON (`sts_episode_state_json`).
 //!
+//! ABI 3 (`sts_abi_version`) adds, beside ABI 2's unchanged functions, a view per handle
+//! (`sts_episode_view`, view.rs): the library's own block, rewritten in place by every step, with
+//! a generation per region, so a caller reads no copy and re-reads only what changed; and the
+//! name table in one call (`sts_name_table`), so a caller maps ids, never strings, per step.
+//!
 //! Every function returns a status (or a count, negative on failure) instead of unwinding: a
 //! failure's message is `sts_last_error`, per thread. A panic inside the engine is caught and
 //! returned as `STS_STATUS_PANIC`, and a handle whose step panicked refuses every later call.
@@ -41,11 +46,13 @@ mod fill;
 mod fill_game;
 pub mod layout;
 mod names;
+pub mod view;
 
 pub use block::*;
 pub use env::*;
 pub use fill::{FillError, fill};
 pub use fill_game::fill_game;
+pub use view::*;
 
 /// A function's outcome; a failed call's message is [`sts_last_error`].
 #[repr(i32)]
@@ -122,11 +129,35 @@ pub struct StsEpisode {
     ep: Episode,
     /// Why the handle is unusable: a panic in `act` may have left the game half-updated.
     broken: Option<String>,
+    /// The handle's view, from its first `sts_episode_view` on; a copy starts without one.
+    view: Option<ViewStore>,
 }
 
 impl StsEpisode {
     fn new(ep: Episode) -> Self {
-        Self { ep, broken: None }
+        Self {
+            ep,
+            broken: None,
+            view: None,
+        }
+    }
+
+    /// Rewrites the view (when the handle has one) to the current decision. A failure marks it
+    /// invalid (`magic` 0) until a later refresh succeeds.
+    fn refresh_view(&mut self) -> StsStatus {
+        let Some(v) = self.view.as_mut() else {
+            return StsStatus::Ok;
+        };
+        match v.refresh(&self.ep) {
+            Ok(()) => {
+                v.set_valid(true);
+                StsStatus::Ok
+            }
+            Err(err) => {
+                v.set_valid(false);
+                fill_failure(err)
+            }
+        }
     }
 
     /// `Err(STS_STATUS_PANIC)` naming the earlier panic once a step panicked.
@@ -340,15 +371,22 @@ unsafe fn fill_into(e: &StsEpisode, out: *mut u8, cap: usize) -> i64 {
     let block = unsafe { &mut *(out as *mut StsStateBlock) };
     match fill_game(&e.ep, block) {
         Ok(()) => size as i64,
-        Err(err @ FillError::Capacity { .. }) => fail(StsStatus::Capacity, err.to_string()) as i64,
-        Err(err @ FillError::Shape(_)) => fail(StsStatus::Shape, err.to_string()) as i64,
+        Err(err) => fill_failure(err) as i64,
+    }
+}
+
+fn fill_failure(err: FillError) -> StsStatus {
+    match err {
+        FillError::Capacity { .. } => fail(StsStatus::Capacity, err.to_string()),
+        FillError::Shape(_) => fail(StsStatus::Shape, err.to_string()),
     }
 }
 
 /// Applies `input` (`len` bytes, one of the decision's legal inputs byte for byte) and settles
-/// to the next decision; then, when `out` is not null, writes the new decision's block as
-/// [`sts_episode_fill`] does. Returns the bytes written (0 with `out` null), or a negative
-/// [`StsStatus`]: `STS_STATUS_ILLEGAL_INPUT` leaves the episode as it was.
+/// to the next decision; then rewrites the handle's view when it has one ([`sts_episode_view`]),
+/// and when `out` is not null writes the new decision's block as [`sts_episode_fill`] does.
+/// Returns the bytes written (0 with `out` null), or a negative [`StsStatus`]:
+/// `STS_STATUS_ILLEGAL_INPUT` leaves the episode (and its view) as it was.
 ///
 /// # Safety
 /// `ep` is a live handle; `input` holds `len` bytes; `out` is null or holds `cap` writable bytes.
@@ -388,11 +426,99 @@ pub unsafe extern "C" fn sts_episode_act(
             StsStatus::Panic as i64
         }
         Err(s) => s as i64,
-        Ok(()) if out.is_null() => 0,
-        Ok(()) => guarded(StsStatus::Panic as i64, || unsafe {
-            fill_into(e, out, cap)
-        }),
+        Ok(()) => {
+            let viewed = guarded(StsStatus::Panic, || e.refresh_view());
+            if viewed == StsStatus::Panic {
+                e.broken = Some(format!("a panic refreshing the view after act({input:?})"));
+            }
+            if viewed != StsStatus::Ok {
+                return viewed as i64;
+            }
+            if out.is_null() {
+                return 0;
+            }
+            guarded(StsStatus::Panic as i64, || unsafe {
+                fill_into(e, out, cap)
+            })
+        }
     }
+}
+
+/// The C ABI's version: 3 for a library with the view ([`sts_episode_view`]) and
+/// [`sts_name_table`]. A library without this function is ABI 2.
+#[unsafe(no_mangle)]
+pub extern "C" fn sts_abi_version() -> u32 {
+    STS_CAPI_VERSION
+}
+
+/// The view's size in bytes (`sizeof(StsView)`).
+#[unsafe(no_mangle)]
+pub extern "C" fn sts_view_size() -> usize {
+    std::mem::size_of::<StsView>()
+}
+
+/// FNV-1a-64 of [`sts_view_layout_json`]; every view carries it too. It names the block's layout
+/// hash, so it changes with the block's layout as well as the view's.
+#[unsafe(no_mangle)]
+pub extern "C" fn sts_view_layout_hash() -> u64 {
+    layout::view_layout_hash()
+}
+
+/// The view's layout as JSON (its own structs' fields, and the block's layout hash), copied into
+/// `out[..cap]` when it fits; returns its length.
+///
+/// # Safety
+/// `out` is null or holds `cap` bytes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn sts_view_layout_json(out: *mut c_char, cap: usize) -> i64 {
+    unsafe { write_text(layout::view_layout_json(), out, cap) }
+}
+
+/// The handle's view of its current decision (view.rs): made on the first call, then the same
+/// pointer for the handle's life, freed by [`sts_episode_free`]. Its contents are rewritten by
+/// every later [`sts_episode_act`] and [`sts_episode_set_rng`] on this handle, never by a call on
+/// another handle; a copy has its own view. Null on failure ([`sts_last_error`]).
+///
+/// # Safety
+/// `ep` is a live handle the caller does not use elsewhere during the call.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn sts_episode_view(ep: *mut StsEpisode) -> *const StsView {
+    if unsafe { handle(ep) }.is_err() {
+        return std::ptr::null();
+    }
+    // SAFETY: `handle` checked it is a live handle; the caller owns it for the call.
+    let e = unsafe { &mut *ep };
+    if e.view.is_none() {
+        let made = guarded(Err(StsStatus::Panic), || {
+            ViewStore::new(&e.ep).map_err(fill_failure)
+        });
+        match made {
+            Ok(v) => e.view = Some(v),
+            Err(_) => return std::ptr::null(),
+        }
+    }
+    let v = e.view.as_ref().expect("the view was just made");
+    if !v.is_valid() {
+        fail(
+            StsStatus::Capacity,
+            "the view's last refresh failed; it is invalid until a step refills it",
+        );
+        return std::ptr::null();
+    }
+    v.view() as *const StsView
+}
+
+/// The texts of name ids `from..sts_name_count()`, each followed by a NUL byte, copied into
+/// `out[..cap]` when they fit; returns their length in bytes (count the NULs for the ids). Ids
+/// never change within a process, so a caller loads the table once and asks again only from the
+/// first id it does not have.
+///
+/// # Safety
+/// `out` is null or holds `cap` bytes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn sts_name_table(from: u32, out: *mut c_char, cap: usize) -> i64 {
+    let text = names::names().table_from(from);
+    unsafe { write_text(&text, out, cap) }
 }
 
 /// The canonical state of the current decision as canonical JSON (canonical_state.md), whole
@@ -527,7 +653,7 @@ pub unsafe extern "C" fn sts_episode_set_rng(
     let status = guarded(StsStatus::Panic, || {
         *e.ep.game.rng.get_mut(stream) = sts_engine::rng::StsRandom::from_state(s0, s1, counter);
         e.ep.redump();
-        StsStatus::Ok
+        e.refresh_view()
     });
     if status == StsStatus::Panic {
         e.broken = Some(format!("a panic in set_rng({name:?})"));

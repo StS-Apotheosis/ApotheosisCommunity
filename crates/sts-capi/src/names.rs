@@ -57,6 +57,17 @@ impl Names {
         f(t.text.get(id as usize).map(String::as_str))
     }
 
+    /// The texts of ids `from..len()`, each followed by a NUL byte.
+    pub fn table_from(&self, from: u32) -> String {
+        let t = self.0.read().unwrap_or_else(|e| e.into_inner());
+        let mut out = String::new();
+        for s in t.text.iter().skip(from as usize) {
+            out.push_str(s);
+            out.push('\0');
+        }
+        out
+    }
+
     pub fn len(&self) -> usize {
         self.0.read().unwrap_or_else(|e| e.into_inner()).text.len()
     }

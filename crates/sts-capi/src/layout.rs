@@ -8,6 +8,7 @@ use std::sync::OnceLock;
 use sts_engine::canonical::json::{Value, fnv1a64};
 
 use crate::block::*;
+use crate::view::*;
 
 /// One field: its name, byte offset in its struct, element type (`i32`, `u32`, `i64`, `u64` or a
 /// struct's name), element count (1 for a scalar) and element size.
@@ -58,7 +59,7 @@ fn field<S, T: Desc>(name: &'static str, offset: usize, _: fn(&S) -> &T) -> Fiel
 }
 
 macro_rules! layout {
-    ($($s:ident { $($f:ident),* $(,)? })*) => {
+    ($list:ident; $($s:ident { $($f:ident),* $(,)? })*) => {
         $(
             impl Desc for $s {
                 fn desc() -> (&'static str, usize, usize) { (stringify!($s), 1, size_of::<$s>()) }
@@ -70,14 +71,15 @@ macro_rules! layout {
                 }
             }
         )*
-        /// Every struct of the block, by name, with its size and fields.
-        pub fn structs() -> Vec<(&'static str, usize, Vec<Field>)> {
+        /// Every struct of the list, by name, with its size and fields.
+        pub fn $list() -> Vec<(&'static str, usize, Vec<Field>)> {
             vec![$( ($s::NAME, size_of::<$s>(), $s::fields()) ),*]
         }
     };
 }
 
 layout! {
+    structs;
     StsHeader { magic, abi_version, block_size, reserved, layout_hash, step, kind, outcome }
     StsRun { act, ascension, floor, map_x, map_y, reserved }
     StsRng { name, present, s0, s1, counter }
@@ -120,40 +122,80 @@ layout! {
     }
 }
 
+layout! {
+    view_structs;
+    StsEventFields {
+        present, screen_num_tag, screen_num, screen_tag, screen, chosen_card_tag, chosen_card,
+        has_cards,
+    }
+    StsView {
+        magic, capi_version, view_size, n_regions, view_layout_hash, view_id, generation, event,
+        block,
+    }
+}
+
+/// The view's layout as JSON (canonical bytes): `{"block_layout_hash", "capi_version", "regions",
+/// "root", "size", "structs"}`, `structs` holding the view's own structs (the block's are
+/// [`layout_json`]'s, named by its hash).
+pub fn view_layout_json() -> &'static str {
+    static JSON: OnceLock<String> = OnceLock::new();
+    JSON.get_or_init(|| {
+        Value::obj([
+            ("block_layout_hash", Value::Str(layout_hash().to_string())),
+            ("capi_version", Value::int(STS_CAPI_VERSION as i64)),
+            ("regions", Value::int(STS_VIEW_REGIONS as i64)),
+            ("root", Value::str(StsView::NAME)),
+            ("size", Value::int(size_of::<StsView>() as i64)),
+            ("structs", structs_json(view_structs())),
+        ])
+        .to_canonical()
+    })
+}
+
+/// FNV-1a-64 of [`view_layout_json`].
+pub fn view_layout_hash() -> u64 {
+    static HASH: OnceLock<u64> = OnceLock::new();
+    *HASH.get_or_init(|| fnv1a64(view_layout_json().as_bytes()))
+}
+
+fn structs_json(list: Vec<(&'static str, usize, Vec<Field>)>) -> Value {
+    let structs = list
+        .into_iter()
+        .map(|(name, size, fields)| {
+            let fields = fields
+                .iter()
+                .map(|f| {
+                    Value::obj([
+                        ("name", Value::str(f.name)),
+                        ("offset", Value::int(f.offset as i64)),
+                        ("type", Value::str(f.ty)),
+                        ("count", Value::int(f.count as i64)),
+                        ("size", Value::int(f.size as i64)),
+                    ])
+                })
+                .collect();
+            (
+                name,
+                Value::obj([
+                    ("size", Value::int(size as i64)),
+                    ("fields", Value::Arr(fields)),
+                ]),
+            )
+        })
+        .collect::<Vec<_>>();
+    Value::obj(structs)
+}
+
 /// The layout JSON (canonical bytes): `{"abi_version", "root", "size", "structs": {name:
 /// {"size", "fields": [{"name", "offset", "type", "count", "size"}]}}}`.
 pub fn layout_json() -> &'static str {
     static JSON: OnceLock<String> = OnceLock::new();
     JSON.get_or_init(|| {
-        let structs = structs()
-            .into_iter()
-            .map(|(name, size, fields)| {
-                let fields = fields
-                    .iter()
-                    .map(|f| {
-                        Value::obj([
-                            ("name", Value::str(f.name)),
-                            ("offset", Value::int(f.offset as i64)),
-                            ("type", Value::str(f.ty)),
-                            ("count", Value::int(f.count as i64)),
-                            ("size", Value::int(f.size as i64)),
-                        ])
-                    })
-                    .collect();
-                (
-                    name,
-                    Value::obj([
-                        ("size", Value::int(size as i64)),
-                        ("fields", Value::Arr(fields)),
-                    ]),
-                )
-            })
-            .collect::<Vec<_>>();
         Value::obj([
             ("abi_version", Value::int(STS_ABI_VERSION as i64)),
             ("root", Value::str(StsStateBlock::NAME)),
             ("size", Value::int(size_of::<StsStateBlock>() as i64)),
-            ("structs", Value::obj(structs)),
+            ("structs", structs_json(structs())),
         ])
         .to_canonical()
     })
@@ -173,7 +215,7 @@ mod tests {
     /// but not to its layout (or a padding hole) fails here.
     #[test]
     fn the_fields_tile_each_struct_with_no_gap_or_overlap() {
-        for (name, size, fields) in structs() {
+        for (name, size, fields) in structs().into_iter().chain(view_structs()) {
             let mut fs = fields.clone();
             fs.sort_by_key(|f| f.offset);
             let mut at = 0;
