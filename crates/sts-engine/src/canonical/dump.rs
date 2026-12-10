@@ -962,6 +962,16 @@ impl Ordinals {
     pub fn uuid_class(&self, uuid: u32) -> i64 {
         self.uuids.get(&uuid).copied().unwrap_or(-1)
     }
+
+    /// The serialisation context of this numbering: a reader writes one part of the state (an
+    /// event's `f`) as [`dump`] at the same point writes it, without the whole dump.
+    pub fn dump_cx<'g>(&self, g: &'g Game) -> DumpCx<'g> {
+        DumpCx {
+            g,
+            ord: self.ord.clone(),
+            uuids: self.uuids.clone(),
+        }
+    }
 }
 
 /// The canonical state with a fresh (empty) orphan registry: deterministic, for uses outside

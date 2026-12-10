@@ -46,6 +46,17 @@
 // Bumped whenever the block's layout changes; `sts_layout_hash` changes with it.
 #define STS_ABI_VERSION 2
 
+// The C ABI's version, as `sts_abi_version` reports it: 3 adds the view, the name table and
+// `sts_abi_version` itself to ABI 2's functions, which are unchanged (the block, its layout
+// and `STS_ABI_VERSION`, the block's own version, included).
+#define STS_CAPI_VERSION 3
+
+// "STSV", little-endian.
+#define STS_VIEW_MAGIC 1448367187
+
+// Regions of the view, the indices of [`StsView::generation`] ([`StsRegion`]).
+#define STS_VIEW_REGIONS 10
+
 // A function's outcome; a failed call's message is [`sts_last_error`].
 enum StsStatus
 #if defined(__cplusplus) || __STDC_VERSION__ >= 202311L
@@ -102,11 +113,82 @@ typedef uint32_t StsVerb;
 #endif // __STDC_VERSION__ >= 202311L
 #endif // __cplusplus
 
+// A region of the view: one part of the block (or the event's fields) with its own generation.
+enum StsRegion
+#if defined(__cplusplus) || __STDC_VERSION__ >= 202311L
+  : uint32_t
+#endif // defined(__cplusplus) || __STDC_VERSION__ >= 202311L
+ {
+  // `block.header`: its `step` changes at every decision.
+  STS_REGION_HEADER = 0,
+  STS_REGION_RUN = 1,
+  STS_REGION_RNG = 2,
+  STS_REGION_PLAYER = 3,
+  // `block.n_monsters` and `block.monsters`.
+  STS_REGION_MONSTERS = 4,
+  // `block.n_cards` and `block.cards`.
+  STS_REGION_CARDS = 5,
+  STS_REGION_UI = 6,
+  STS_REGION_ROOM = 7,
+  // `block.n_legal` and `block.legal`.
+  STS_REGION_LEGAL = 8,
+  // `event`.
+  STS_REGION_EVENT = 9,
+};
+#ifndef __cplusplus
+#if __STDC_VERSION__ >= 202311L
+typedef enum StsRegion StsRegion;
+#else
+typedef uint32_t StsRegion;
+#endif // __STDC_VERSION__ >= 202311L
+#endif // __cplusplus
+
+// A private field's presence in the event's `f` (the JSON path `room.event.f.<field>`).
+enum StsFieldTag
+#if defined(__cplusplus) || __STDC_VERSION__ >= 202311L
+  : uint32_t
+#endif // defined(__cplusplus) || __STDC_VERSION__ >= 202311L
+ {
+  // `f` has no such field.
+  STS_FIELD_TAG_ABSENT = 0,
+  // The field holds a value of the field's type; the value is beside the tag.
+  STS_FIELD_TAG_VALUE = 1,
+  // The field is `null`.
+  STS_FIELD_TAG_NULL = 2,
+  // The field holds a value of another type (or an integer out of `i32` range).
+  STS_FIELD_TAG_OTHER = 3,
+};
+#ifndef __cplusplus
+#if __STDC_VERSION__ >= 202311L
+typedef enum StsFieldTag StsFieldTag;
+#else
+typedef uint32_t StsFieldTag;
+#endif // __STDC_VERSION__ >= 202311L
+#endif // __cplusplus
+
 // An env episode handle.
 typedef struct StsEnv StsEnv;
 
 // An episode handle.
 typedef struct StsEpisode StsEpisode;
+
+// The private fields (`room.event.f`) of the room's event that a reader of the block needed
+// JSON for; all zero while `block.room.event_present` is 0.
+typedef struct StsEventFields {
+  // 1 when the room has an event (`block.room.event_present`).
+  uint32_t present;
+  // `f.screenNum` ([`StsFieldTag`]) and its value.
+  uint32_t screen_num_tag;
+  int32_t screen_num;
+  // `f.screen`, an enum constant's name: its name id.
+  uint32_t screen_tag;
+  uint32_t screen;
+  // `f.chosenCard`: a card ordinal of the block.
+  uint32_t chosen_card_tag;
+  int32_t chosen_card;
+  // 1 when `f` has a `cards` field.
+  uint32_t has_cards;
+} StsEventFields;
 
 // The block's first bytes: a consumer checks `magic`, `abi_version`, `block_size` and
 // `layout_hash` against what it was built for and refuses a mismatch.
@@ -357,6 +439,24 @@ typedef struct StsStateBlock {
   struct StsLegal legal[STS_MAX_LEGAL];
 } StsStateBlock;
 
+// The view `sts_episode_view` returns.
+typedef struct StsView {
+  uint32_t magic;
+  // [`STS_CAPI_VERSION`].
+  uint32_t capi_version;
+  uint32_t view_size;
+  uint32_t n_regions;
+  // `sts_view_layout_hash`.
+  uint64_t view_layout_hash;
+  // Never 0 and never reused within the process: names this view among every handle's.
+  uint64_t view_id;
+  // Per [`StsRegion`]: the view's refresh count when the region last changed (1 at the
+  // first fill). Equal generations within one `view_id` mean equal bytes.
+  uint64_t generation[STS_VIEW_REGIONS];
+  struct StsEventFields event;
+  struct StsStateBlock block;
+} StsView;
+
 #ifdef __cplusplus
 extern "C" {
 #endif // __cplusplus
@@ -428,9 +528,10 @@ uint32_t sts_name_count(void);
 int64_t sts_episode_fill(const struct StsEpisode *ep, uint8_t *out, size_t cap);
 
 // Applies `input` (`len` bytes, one of the decision's legal inputs byte for byte) and settles
-// to the next decision; then, when `out` is not null, writes the new decision's block as
-// [`sts_episode_fill`] does. Returns the bytes written (0 with `out` null), or a negative
-// [`StsStatus`]: `STS_STATUS_ILLEGAL_INPUT` leaves the episode as it was.
+// to the next decision; then rewrites the handle's view when it has one ([`sts_episode_view`]),
+// and when `out` is not null writes the new decision's block as [`sts_episode_fill`] does.
+// Returns the bytes written (0 with `out` null), or a negative [`StsStatus`]:
+// `STS_STATUS_ILLEGAL_INPUT` leaves the episode (and its view) as it was.
 //
 // # Safety
 // `ep` is a live handle; `input` holds `len` bytes; `out` is null or holds `cap` writable bytes.
@@ -439,6 +540,42 @@ int64_t sts_episode_act(struct StsEpisode *ep,
                         size_t len,
                         uint8_t *out,
                         size_t cap);
+
+// The C ABI's version: 3 for a library with the view ([`sts_episode_view`]) and
+// [`sts_name_table`]. A library without this function is ABI 2.
+uint32_t sts_abi_version(void);
+
+// The view's size in bytes (`sizeof(StsView)`).
+size_t sts_view_size(void);
+
+// FNV-1a-64 of [`sts_view_layout_json`]; every view carries it too. It names the block's layout
+// hash, so it changes with the block's layout as well as the view's.
+uint64_t sts_view_layout_hash(void);
+
+// The view's layout as JSON (its own structs' fields, and the block's layout hash), copied into
+// `out[..cap]` when it fits; returns its length.
+//
+// # Safety
+// `out` is null or holds `cap` bytes.
+int64_t sts_view_layout_json(char *out, size_t cap);
+
+// The handle's view of its current decision (view.rs): made on the first call, then the same
+// pointer for the handle's life, freed by [`sts_episode_free`]. Its contents are rewritten by
+// every later [`sts_episode_act`] and [`sts_episode_set_rng`] on this handle, never by a call on
+// another handle; a copy has its own view. Null on failure ([`sts_last_error`]).
+//
+// # Safety
+// `ep` is a live handle the caller does not use elsewhere during the call.
+const struct StsView *sts_episode_view(struct StsEpisode *ep);
+
+// The texts of name ids `from..sts_name_count()`, each followed by a NUL byte, copied into
+// `out[..cap]` when they fit; returns their length in bytes (count the NULs for the ids). Ids
+// never change within a process, so a caller loads the table once and asks again only from the
+// first id it does not have.
+//
+// # Safety
+// `out` is null or holds `cap` bytes.
+int64_t sts_name_table(uint32_t from, char *out, size_t cap);
 
 // The canonical state of the current decision as canonical JSON (canonical_state.md), whole
 // (`path` null or empty) or the part at a dotted `path` of object keys (`"room.event.f"`,
