@@ -29,7 +29,7 @@ The model was trained with deep RL, using a transformer-backed architecture; mor
 ## Installation
 On macOS and Linux, please use a **folder without spaces** for the checkout.
 ```sh
-git clone https://github.com/StS-Apotheosis/Apotheosis.git self-sts
+git clone https://github.com/StS-Apotheosis/ApotheosisCommunity.git self-sts
 cd self-sts
 uv sync
 uv run python setup_game.py  # finds your game and the three mods, and writes where they are to game.json
@@ -115,7 +115,7 @@ Please file issues if you encounter bugs or setup problems. I will try to help, 
 ## Install
 
 ```sh
-git clone https://github.com/StS-Apotheosis/Apotheosis.git self-sts && cd self-sts
+git clone https://github.com/StS-Apotheosis/ApotheosisCommunity.git self-sts && cd self-sts
 uv sync                      # numpy and the prebuilt engine for your platform (seconds, once)
 uv run python setup_game.py  # finds your game and the three mods, and writes where they are to game.json
 ./play                       # a whole Ascension 20 run on a random seed

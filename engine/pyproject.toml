@@ -9,7 +9,7 @@
 #   uv build --wheel engine --out-dir dist     # or: cd engine && maturin build --release
 [project]
 name = "self-sts-engine"
-version = "1.1.2"
+version = "2.0.0"
 description = "The Slay the Spire engine (Rust) behind self-sts's bridge, with its Python binding sts_env"
 requires-python = ">=3.11"
 license = "MIT"
