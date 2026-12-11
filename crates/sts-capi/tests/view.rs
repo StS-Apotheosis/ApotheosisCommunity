@@ -1,4 +1,4 @@
-//! The view (ABI 3) against the ABI 2 block and the canonical state: along played and recorded
+//! The view (ABI 3 and later) against the block and the canonical state: along played and recorded
 //! runs the view's block is `sts_episode_fill`'s byte for byte, a region's generation moves
 //! exactly when its bytes do, the event's fields are the JSON path's, and a view belongs to one
 //! handle. Run with `cargo test --profile opt -p sts-capi`.
@@ -284,15 +284,35 @@ fn the_view_is_the_fill_along_recorded_runs_and_its_event_fields_are_the_jsons()
     assert!(events > 20, "the event fields moved only {events} times");
 }
 
+/// The run whose exhaust pile reaches 725 cards (tests/data/long_exhaust_run.txt): the view's
+/// piles, compared and copied up to their counts, stay the fill's.
 #[test]
-fn the_block_layout_is_abi_2s_and_the_library_reports_abi_3() {
-    assert_eq!(sts_abi_version(), 3);
+fn the_view_is_the_fill_while_a_pile_holds_hundreds_of_cards() {
+    let text = include_str!("data/long_exhaust_run.txt");
+    let mut lines = text.lines();
+    let seed: i64 = lines
+        .next()
+        .unwrap()
+        .strip_prefix("seed ")
+        .unwrap()
+        .parse()
+        .unwrap();
+    let w = Walk::new(seed);
+    let (n, m) = walk_checked(&w, lines.map(str::to_string), "long exhaust");
+    assert_eq!(n, 3000);
+    assert!(m[StsRegion::Player as usize] > 1000, "{m:?}");
+    assert_eq!(w.view().block.player.exhaust.n, 725);
+}
+
+#[test]
+fn the_block_layout_is_abi_3s_and_the_library_reports_abi_4() {
+    assert_eq!(sts_abi_version(), 4);
     assert_eq!(
         sts_layout_hash(),
-        2484302569103511450,
-        "ABI 3 changed the block's layout"
+        11225523094746472097,
+        "the block's layout changed"
     );
-    assert_eq!(sts_block_size(), 141464);
+    assert_eq!(sts_block_size(), 535704);
     assert_eq!(sts_view_size(), std::mem::size_of::<StsView>());
     let json = text(|p, cap| unsafe { sts_view_layout_json(p, cap) });
     assert_eq!(

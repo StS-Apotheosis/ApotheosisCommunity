@@ -105,7 +105,7 @@ pub fn fill_game(ep: &Episode, out: &mut StsStateBlock) -> R<()> {
 }
 
 /// Zeroes what a fill may have written into `out`: the fixed records whole, and of the long
-/// lists (`monsters`, `cards`, `legal`) the first `n` entries. Bytes past a list's `n` are zero
+/// lists (`monsters`, `cards`, `legal`, the piles) the first `n` entries. Bytes past a list's `n` are zero
 /// in any block this module wrote, so `out` is then all zero, as [`fill_game`] starts from.
 pub(crate) fn clear_written(out: &mut StsStateBlock) {
     let (nm, nc, nl) = (
@@ -116,7 +116,7 @@ pub(crate) fn clear_written(out: &mut StsStateBlock) {
     out.header = StsHeader::default();
     out.run = StsRun::default();
     out.rng = [StsRng::default(); STS_RNG_STREAMS];
-    zero(&mut out.player);
+    clear_player(&mut out.player);
     out.n_monsters = 0;
     out.n_cards = 0;
     out.n_legal = 0;
@@ -125,9 +125,38 @@ pub(crate) fn clear_written(out: &mut StsStateBlock) {
         zero(m);
     }
     out.cards[..nc.min(STS_MAX_CARDS)].fill(StsCard::default());
-    zero(&mut out.ui);
+    clear_ui(&mut out.ui);
     zero(&mut out.room);
     out.legal[..nl.min(STS_MAX_LEGAL)].fill(StsLegal::default());
+}
+
+fn clear_pile(p: &mut StsPile) {
+    let n = (p.n as usize).min(STS_MAX_PILE);
+    p.ord[..n].fill(0);
+    p.n = 0;
+    p.reserved = 0;
+}
+
+/// Zeroes `x`'s bytes `from..to`.
+fn zero_bytes<T: Copy>(x: &mut T, from: usize, to: usize) {
+    assert!(from <= to && to <= std::mem::size_of::<T>());
+    // SAFETY: in bounds (checked); only block records (integers and arrays of them) are passed.
+    unsafe { std::ptr::write_bytes((x as *mut T as *mut u8).add(from), 0, to - from) };
+}
+
+/// The player's piles are its last fields ([`StsPlayer::piles`]).
+fn clear_player(p: &mut StsPlayer) {
+    zero_bytes(p, 0, std::mem::offset_of!(StsPlayer, master_deck));
+    for pile in p.piles_mut() {
+        clear_pile(pile);
+    }
+}
+
+fn clear_ui(u: &mut StsUi) {
+    let (g, e) = StsUi::grid_target_bytes();
+    zero_bytes(u, 0, g);
+    clear_pile(&mut u.grid_target);
+    zero_bytes(u, e, std::mem::size_of::<StsUi>());
 }
 
 fn zero<T: Copy>(x: &mut T) {

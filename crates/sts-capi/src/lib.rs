@@ -9,10 +9,11 @@
 //! no JSON in between (block.rs has the layout, `sts_layout_json` has it as data). The full
 //! canonical state, or any part of it, is still there as JSON (`sts_episode_state_json`).
 //!
-//! ABI 3 (`sts_abi_version`) adds, beside ABI 2's unchanged functions, a view per handle
+//! ABI 3 (`sts_abi_version`) added, beside ABI 2's functions, a view per handle
 //! (`sts_episode_view`, view.rs): the library's own block, rewritten in place by every step, with
 //! a generation per region, so a caller reads no copy and re-reads only what changed; and the
 //! name table in one call (`sts_name_table`), so a caller maps ids, never strings, per step.
+//! ABI 4 changes no function: its block (`STS_ABI_VERSION` 3) holds 4096 cards per pile.
 //!
 //! Every function returns a status (or a count, negative on failure) instead of unwinding: a
 //! failure's message is `sts_last_error`, per thread. A panic inside the engine is caught and
@@ -444,8 +445,8 @@ pub unsafe extern "C" fn sts_episode_act(
     }
 }
 
-/// The C ABI's version: 3 for a library with the view ([`sts_episode_view`]) and
-/// [`sts_name_table`]. A library without this function is ABI 2.
+/// The C ABI's version ([`STS_CAPI_VERSION`]): 3 or more for a library with the view
+/// ([`sts_episode_view`]) and [`sts_name_table`]. A library without this function is ABI 2.
 #[unsafe(no_mangle)]
 pub extern "C" fn sts_abi_version() -> u32 {
     STS_CAPI_VERSION

@@ -1,0 +1,3001 @@
+seed -2738337243299065783
+opt 0
+opt 0
+pick choice 0
+opt 0
+opt 2
+play 4 tn
+play 2 tn
+play 2 tn
+play 0 tn
+end
+play 1 t0
+play 1 t0
+end
+play 4 t0
+play 1 t0
+end
+play 3 t0
+play 1 t0
+opt 0
+opt 0
+pick choice 1
+confirm
+opt 0
+opt 0
+opt 0
+opt 0
+play 0 tn
+play 2 t1
+play 0 t0
+play 0 tn
+end
+play 4 t1
+play 0 t1
+opt 0
+opt 0
+opt 0
+pick choice 2
+confirm
+opt 0
+play 3 tn
+play 1 t0
+play 0 tn
+play 1 t0
+end
+play 2 tn
+play 0 t0
+play 2 t0
+pick grid 0
+end
+play 1 tn
+pick hand 3
+confirm
+play 1 tn
+play 0 tn
+end
+play 1 t0
+pick grid 3
+play 1 t0
+play 1 t0
+opt 0
+opt 0
+pick choice 0
+confirm
+opt 0
+play 0 tn
+play 0 t1
+play 2 t4
+play 0 tn
+end
+play 2 tn
+play 2 t3
+play 2 t3
+play 0 tn
+play 0 t2
+pick grid 0
+end
+play 1 t0
+opt 0
+opt 0
+opt 0
+pick choice 0
+confirm
+opt 0
+opt 1
+pick grid 14
+confirm
+confirm
+opt 0
+play 2 tn
+play 0 tn
+play 1 tn
+play 1 t0
+play 0 tn
+end
+play 4 t0
+pick grid 2
+play 1 tn
+pick hand 1
+confirm
+play 1 tn
+end
+play 0 t1
+play 1 t1
+opt 0
+opt 0
+pick choice 2
+confirm
+opt 0
+play 1 t0
+play 3 t0
+play 0 tn
+end
+play 2 t0
+play 1 tn
+play 2 tn
+play 0 t1
+pick grid 3
+end
+play 0 tn
+play 1 tn
+play 2 t1
+end
+play 3 t1
+play 3 t1
+play 0 t1
+opt 0
+opt 0
+pick choice 2
+confirm
+opt 1
+opt 0
+opt 0
+confirm
+opt 0
+potion 1 tn
+play 0 tn
+play 2 t1
+play 0 t1
+play 1 t1
+end
+play 2 tn
+pick hand 2
+confirm
+play 2 tn
+play 1 tn
+play 2 tn
+play 1 tn
+end
+play 2 tn
+play 1 t2
+play 0 t2
+pick grid 15
+end
+play 0 tn
+play 1 t2
+play 1 tn
+end
+play 1 t0
+play 2 tn
+play 2 t0
+pick grid 2
+end
+play 2 tn
+play 2 t0
+play 0 tn
+end
+play 3 tn
+end
+play 0 t0
+opt 0
+opt 1
+opt 1
+pick choice 0
+opt 0
+confirm
+opt 0
+play 2 tn
+play 1 t0
+play 0 tn
+play 1 tn
+end
+play 4 tn
+play 2 t2
+play 3 t1
+pick grid 4
+end
+play 4 t0
+opt 0
+opt 1
+pick choice 0
+discard_potion 0
+opt 0
+confirm
+opt 0
+play 1 tn
+pick hand 3
+confirm
+play 0 tn
+play 0 tn
+play 1 t0
+play 0 tn
+play 0 tn
+end
+play 2 t0
+play 1 t1
+pick grid 1
+play 2 tn
+end
+play 3 t1
+play 0 t1
+play 0 t0
+opt 0
+opt 1
+pick choice 2
+discard_potion 0
+opt 0
+confirm
+opt 1
+play 1 tn
+play 2 t0
+end
+play 4 tn
+end
+play 2 tn
+play 0 t0
+play 1 tn
+pick hand 2
+confirm
+end
+play 1 tn
+play 2 tn
+play 1 t0
+play 0 tn
+end
+play 1 tn
+play 0 t0
+play 0 t0
+play 2 tn
+end
+play 2 t0
+play 1 t0
+pick grid 4
+potion 0 tn
+pick hand 0
+pick hand 0
+pick hand 0
+confirm
+play 0 t0
+play 1 t0
+end
+play 1 t0
+pick grid 1
+play 3 t0
+play 0 t0
+opt 0
+opt 2
+opt 0
+opt 0
+opt 0
+pick choice 2
+confirm
+opt 0
+play 3 t0
+play 0 tn
+play 0 t0
+end
+play 0 t0
+play 1 t0
+play 2 t0
+play 1 t0
+opt 0
+discard_potion 0
+opt 0
+opt 0
+opt 0
+confirm
+opt 0
+opt 1
+pick grid 16
+confirm
+confirm
+opt 0
+potion 0 tn
+pick choice 1
+play 5 tn
+play 1 t0
+play 3 tn
+play 0 tn
+end
+play 3 tn
+play 3 tn
+play 2 t0
+play 1 t0
+play 0 tn
+end
+play 2 t0
+play 2 t0
+play 2 tn
+end
+potion 1 tn
+play 0 tn
+play 1 tn
+pick hand 2
+confirm
+play 1 t0
+play 0 tn
+end
+play 4 t0
+play 1 tn
+play 0 tn
+end
+play 0 t0
+play 3 t0
+pick grid 4
+end
+play 0 tn
+play 4 t0
+end
+play 3 t0
+play 0 t0
+play 4 t0
+play 0 t0
+play 1 tn
+end
+play 2 t0
+pick grid 7
+play 2 t0
+play 0 t0
+opt 0
+opt 0
+opt 0
+pick choice 0
+confirm
+opt 0
+opt 2
+confirm
+opt 3
+play 4 t0
+play 3 t0
+play 0 tn
+play 1 t0
+play 0 t0
+end
+play 4 tn
+play 1 tn
+play 3 tn
+play 0 t1
+pick grid 1
+play 0 t1
+play 0 t1
+opt 0
+opt 0
+opt 0
+opt 0
+pick choice 0
+confirm
+opt 0
+opt 0
+opt 9
+opt 12
+pick grid 0
+confirm
+skip
+confirm
+opt 1
+opt 2
+confirm
+opt 0
+opt 0
+opt 0
+opt 4
+opt 12
+pick grid 0
+confirm
+opt 1
+skip
+confirm
+opt 1
+play 1 tn
+play 2 t0
+play 1 t2
+play 0 tn
+play 0 tn
+end
+play 3 t0
+play 2 tn
+play 1 tn
+play 3 tn
+pick grid 0
+play 3 tn
+play 0 tn
+play 1 t0
+play 0 tn
+end
+play 1 tn
+play 3 tn
+play 1 t0
+play 0 t2
+end
+play 1 t2
+play 4 tn
+play 0 tn
+pick hand 1
+confirm
+play 4 t2
+play 4 t1
+play 4 t1
+play 0 t1
+opt 0
+opt 1
+opt 0
+confirm
+opt 1
+opt 0
+confirm
+opt 0
+potion 1 tn
+pick choice 2
+play 2 tn
+play 4 tn
+play 3 tn
+pick hand 2
+confirm
+play 2 tn
+play 0 tn
+play 2 tn
+play 1 t0
+end
+play 4 tn
+play 2 tn
+play 0 tn
+end
+play 1 t0
+play 1 tn
+play 0 tn
+play 0 t0
+play 0 t0
+play 0 t0
+end
+play 3 tn
+pick grid 2
+play 6 t0
+play 5 tn
+play 1 t0
+play 3 tn
+play 3 t0
+end
+play 3 tn
+play 4 tn
+play 1 t0
+play 1 tn
+play 1 tn
+play 5 tn
+play 4 t0
+play 4 t0
+end
+play 1 t0
+play 4 t0
+opt 0
+opt 1
+opt 0
+opt 0
+pick choice 0
+confirm
+opt 0
+opt 0
+confirm
+opt 0
+opt 0
+opt 0
+confirm
+opt 0
+opt 0
+confirm
+opt 0
+play 3 t0
+play 0 tn
+play 1 tn
+play 0 t0
+play 0 t0
+end
+play 3 tn
+pick hand 2
+confirm
+play 3 tn
+play 0 tn
+play 2 t0
+play 1 tn
+end
+play 0 tn
+play 3 tn
+play 2 tn
+play 1 t0
+end
+play 7 tn
+play 2 tn
+play 3 tn
+play 5 t0
+play 7 tn
+pick grid 5
+play 7 tn
+play 8 tn
+play 1 t0
+play 3 tn
+play 0 t0
+end
+play 1 tn
+play 0 tn
+play 2 t0
+play 0 t0
+end
+play 0 tn
+play 5 tn
+play 3 tn
+play 4 tn
+pick hand 2
+confirm
+play 3 t0
+play 6 t0
+pick grid 0
+play 5 t0
+play 2 t0
+end
+play 2 t0
+opt 0
+discard_potion 1
+opt 0
+opt 1
+opt 0
+opt 0
+opt 0
+confirm
+opt 0
+potion 1 tn
+pick choice 1
+play 5 tn
+play 6 t0
+play 5 tn
+play 6 tn
+play 0 tn
+potion 0 tn
+pick hand 6
+pick hand 0
+pick hand 2
+pick hand 1
+pick hand 1
+pick hand 0
+confirm
+play 4 tn
+pick hand 4
+confirm
+play 2 tn
+play 6 tn
+play 2 t0
+play 5 t0
+play 1 tn
+play 3 t0
+end
+play 1 tn
+pick grid 4
+play 5 tn
+play 0 tn
+play 5 tn
+play 0 t0
+play 4 t0
+play 3 t0
+play 2 t0
+end
+play 2 t0
+play 0 t0
+opt 0
+opt 0
+opt 0
+pick choice 2
+opt 0
+opt 0
+confirm
+opt 1
+opt 0
+pick grid 0
+confirm
+opt 0
+opt 0
+potion 0 tn
+play 2 tn
+play 1 tn
+play 0 tn
+play 1 tn
+end
+play 2 tn
+pick hand 3
+confirm
+play 0 tn
+play 2 tn
+play 3 tn
+pick grid 1
+play 3 tn
+play 1 t0
+play 1 tn
+end
+end
+play 1 tn
+play 0 tn
+play 0 tn
+pick hand 3
+confirm
+play 4 t0
+play 2 t0
+play 0 tn
+end
+play 6 t0
+play 0 tn
+play 9 tn
+play 7 tn
+play 0 tn
+play 6 tn
+play 4 t2
+play 0 t2
+play 6 tn
+play 2 t2
+play 2 t0
+play 0 tn
+play 7 t2
+pick grid 1
+end
+play 2 t0
+play 8 t1
+play 1 tn
+play 7 t1
+play 5 tn
+play 6 t1
+play 1 tn
+play 5 t1
+play 4 tn
+pick hand 2
+confirm
+play 4 t1
+play 4 t1
+opt 0
+opt 1
+opt 0
+opt 0
+opt 0
+confirm
+opt 0
+opt 0
+confirm
+opt 0
+play 2 tn
+pick hand 4
+confirm
+play 4 t0
+play 5 t0
+play 2 t0
+end
+play 1 tn
+play 0 tn
+play 0 tn
+end
+play 4 t0
+pick grid 7
+play 4 tn
+play 4 tn
+play 0 tn
+end
+play 2 t0
+play 3 tn
+play 5 tn
+pick hand 1
+confirm
+play 5 tn
+play 5 t0
+end
+play 0 tn
+pick grid 3
+play 5 tn
+play 0 tn
+play 4 tn
+play 2 t0
+play 3 t0
+pick grid 0
+end
+play 0 tn
+pick hand 3
+confirm
+play 7 tn
+play 4 tn
+play 4 t0
+play 4 t0
+pick grid 0
+end
+play 2 tn
+play 0 tn
+pick hand 3
+confirm
+play 4 t0
+play 4 tn
+play 2 tn
+end
+play 0 t0
+pick grid 0
+play 1 t0
+play 5 tn
+pick hand 3
+confirm
+play 8 t0
+play 4 t0
+pick grid 1
+end
+play 0 tn
+pick hand 2
+confirm
+play 8 t0
+play 1 tn
+play 2 tn
+play 6 tn
+play 7 tn
+play 2 t0
+play 1 t0
+end
+play 5 tn
+pick hand 4
+confirm
+play 7 t0
+play 7 tn
+play 0 tn
+play 2 tn
+play 6 tn
+end
+play 1 t0
+play 0 tn
+play 7 t0
+play 3 t0
+play 6 t0
+play 6 tn
+pick hand 4
+confirm
+play 8 t0
+play 7 t0
+play 7 t0
+play 5 tn
+play 5 t0
+play 9 t0
+play 8 t0
+play 7 t0
+end
+play 2 tn
+pick hand 3
+confirm
+play 0 t0
+play 3 t0
+play 2 t0
+play 1 t0
+play 3 t0
+play 4 t0
+play 3 tn
+play 2 tn
+play 2 t0
+play 0 t0
+opt 0
+opt 0
+opt 0
+pick choice 1
+confirm
+opt 0
+opt 2
+pick grid 0
+pick grid 1
+pick grid 16
+confirm
+opt 1
+play 2 tn
+pick hand 1
+confirm
+play 4 t0
+play 2 tn
+play 0 tn
+play 3 t0
+play 1 t0
+end
+play 1 t0
+potion 1 tn
+potion 0 tn
+pick choice 2
+play 2 tn
+pick grid 2
+play 1 t2
+play 3 t2
+play 2 tn
+play 1 t2
+pick grid 1
+end
+play 0 t1
+play 4 tn
+play 1 tn
+play 0 tn
+play 0 t1
+play 3 tn
+pick hand 4
+confirm
+end
+play 0 tn
+pick hand 4
+confirm
+play 4 t2
+play 3 t1
+play 6 t2
+play 4 t1
+play 6 t2
+play 1 t0
+pick grid 6
+end
+play 0 t0
+play 5 t0
+play 1 t0
+opt 0
+opt 0
+opt 1
+pick choice 0
+opt 0
+opt 0
+confirm
+opt 0
+opt 2
+opt 0
+opt 0
+opt 12
+opt 12
+pick grid 25
+confirm
+skip
+confirm
+opt 0
+opt 0
+opt 2
+opt 0
+opt 0
+play 4 tn
+pick hand 2
+confirm
+play 1 tn
+play 0 tn
+play 0 t2
+play 0 t0
+pick grid 0
+play 0 t0
+end
+play 1 tn
+play 0 tn
+play 2 tn
+end
+play 4 tn
+play 5 tn
+potion 1 tn
+play 6 t2
+play 9 tn
+play 8 tn
+play 2 tn
+play 5 tn
+play 8 tn
+play 7 tn
+play 4 t1
+play 9 tn
+pick grid 6
+play 5 tn
+pick hand 7
+confirm
+play 8 tn
+end
+play 5 tn
+pick hand 0
+confirm
+play 5 t1
+play 0 tn
+play 5 t1
+opt 0
+opt 0
+opt 0
+pick choice 1
+opt 0
+pick choice 1
+confirm
+opt 0
+opt 1
+pick grid 12
+confirm
+confirm
+opt 0
+play 4 t2
+play 5 tn
+play 0 tn
+play 4 tn
+play 0 t0
+play 0 t2
+play 1 t0
+pick grid 1
+end
+play 2 tn
+play 3 tn
+play 0 tn
+play 2 tn
+play 2 tn
+pick grid 0
+play 2 tn
+play 3 tn
+play 3 tn
+play 3 t0
+play 3 tn
+pick hand 1
+confirm
+end
+play 4 tn
+play 6 t1
+play 1 tn
+play 2 tn
+pick hand 5
+confirm
+play 8 tn
+pick grid 1
+play 8 tn
+play 2 tn
+play 8 tn
+pick hand 1
+confirm
+play 8 tn
+play 0 t5
+play 5 t5
+play 3 tn
+pick hand 3
+confirm
+play 6 tn
+play 7 t0
+end
+play 3 tn
+play 2 tn
+play 5 tn
+play 8 t4
+play 7 tn
+pick hand 4
+confirm
+play 9 t4
+play 0 t0
+play 5 t0
+play 5 tn
+end
+play 2 tn
+play 7 t3
+play 6 tn
+pick hand 3
+confirm
+play 0 tn
+pick hand 8
+confirm
+play 9 t3
+play 6 tn
+play 9 t3
+play 8 tn
+play 8 tn
+play 2 t3
+play 8 t3
+play 7 tn
+play 7 t3
+play 7 t3
+end
+play 3 t3
+play 3 tn
+play 6 t3
+play 3 t3
+play 1 t3
+play 4 t3
+opt 0
+discard_potion 0
+opt 1
+opt 1
+opt 0
+opt 0
+confirm
+opt 0
+opt 2
+opt 0
+confirm
+opt 0
+opt 0
+opt 1
+confirm
+opt 0
+play 4 tn
+play 1 tn
+play 2 t0
+play 0 tn
+play 0 tn
+end
+play 0 t0
+play 2 tn
+play 1 t0
+play 4 tn
+play 2 tn
+play 3 tn
+play 3 tn
+pick hand 0
+confirm
+play 4 tn
+pick hand 3
+confirm
+play 0 t0
+play 3 tn
+pick hand 1
+confirm
+play 8 tn
+end
+play 5 tn
+play 4 tn
+play 2 t0
+play 3 tn
+play 2 t0
+play 5 tn
+pick hand 4
+confirm
+play 6 tn
+pick grid 3
+play 6 t0
+end
+play 3 t0
+play 2 t0
+play 1 tn
+pick hand 1
+confirm
+play 5 tn
+play 4 t0
+play 7 tn
+play 7 t0
+play 1 tn
+play 1 t0
+end
+play 3 t0
+play 0 t0
+play 0 t0
+play 6 t0
+play 2 t0
+play 2 tn
+pick hand 3
+confirm
+end
+play 4 t0
+play 1 t0
+play 4 t0
+play 4 t0
+play 3 tn
+play 2 t0
+play 0 tn
+end
+opt 0
+discard_potion 0
+opt 0
+opt 1
+pick choice 0
+opt 0
+opt 0
+confirm
+opt 0
+play 3 tn
+play 1 tn
+play 0 tn
+play 2 tn
+play 1 tn
+play 0 t0
+end
+play 0 tn
+pick hand 3
+confirm
+play 0 tn
+pick hand 0
+confirm
+play 4 tn
+play 6 tn
+pick hand 0
+confirm
+play 7 t0
+play 7 tn
+play 8 tn
+pick grid 0
+play 8 tn
+play 9 t2
+play 0 t1
+end
+play 3 tn
+play 3 t0
+play 5 tn
+pick hand 2
+confirm
+play 7 tn
+play 4 t0
+play 1 t2
+pick grid 1
+play 1 t2
+end
+play 2 t2
+play 2 tn
+pick hand 3
+confirm
+play 0 t1
+play 5 t1
+play 5 t1
+opt 0
+opt 1
+pick choice 0
+opt 1
+pick choice 1
+confirm
+opt 0
+opt 0
+opt 2
+opt 0
+opt 1
+play 3 tn
+pick hand 3
+confirm
+play 4 t0
+play 0 tn
+play 3 tn
+end
+play 3 tn
+pick grid 2
+play 3 tn
+pick hand 0
+confirm
+play 4 t0
+pick grid 0
+play 2 tn
+pick hand 0
+confirm
+play 3 tn
+play 1 tn
+pick hand 2
+confirm
+play 0 tn
+play 3 t0
+play 1 tn
+play 0 tn
+play 1 tn
+end
+play 3 tn
+play 1 tn
+play 0 tn
+play 2 tn
+play 1 t0
+end
+play 2 tn
+play 3 tn
+play 0 tn
+pick hand 3
+confirm
+play 4 tn
+pick grid 7
+play 7 tn
+play 4 t0
+play 6 t0
+pick grid 1
+play 6 tn
+pick hand 4
+confirm
+play 7 t0
+play 5 t0
+end
+play 2 t0
+play 1 tn
+play 1 tn
+play 6 t0
+play 7 tn
+pick grid 0
+play 6 t0
+play 3 t0
+end
+play 6 t0
+play 1 tn
+play 8 tn
+play 1 tn
+play 1 tn
+play 6 t0
+play 6 tn
+play 8 t0
+play 7 tn
+play 5 t0
+play 6 tn
+play 5 t0
+end
+play 3 tn
+play 2 tn
+opt 0
+opt 1
+opt 0
+opt 1
+opt 0
+confirm
+opt 0
+opt 0
+play 2 tn
+play 0 tn
+play 2 tn
+pick hand 0
+confirm
+play 0 t0
+play 4 tn
+play 3 tn
+pick grid 1
+play 4 tn
+pick hand 5
+confirm
+play 5 tn
+pick hand 3
+confirm
+play 6 tn
+play 5 t0
+play 5 tn
+end
+play 2 tn
+play 5 tn
+pick hand 4
+confirm
+play 6 tn
+pick hand 7
+confirm
+play 6 tn
+play 4 t0
+play 3 t0
+play 2 t0
+play 6 t0
+play 6 tn
+pick hand 4
+confirm
+play 7 t0
+end
+play 2 t0
+pick grid 9
+play 6 tn
+play 1 tn
+pick hand 0
+confirm
+play 7 tn
+pick grid 0
+play 2 t0
+play 7 tn
+play 8 tn
+play 6 t0
+play 2 tn
+pick hand 5
+confirm
+play 8 t0
+play 8 tn
+play 8 tn
+play 5 t0
+play 6 t0
+play 6 t0
+play 5 t0
+play 1 t0
+opt 0
+opt 0
+discard_potion 1
+opt 0
+opt 0
+opt 0
+confirm
+opt 1
+opt 3
+confirm
+opt 0
+play 2 tn
+play 2 tn
+play 3 tn
+pick hand 2
+confirm
+play 1 tn
+pick hand 4
+confirm
+play 1 tn
+play 0 tn
+play 2 t1
+end
+play 3 tn
+play 1 tn
+pick hand 3
+confirm
+play 5 tn
+pick hand 1
+confirm
+play 2 tn
+play 6 tn
+play 0 tn
+pick grid 7
+play 7 tn
+play 5 t0
+play 0 tn
+play 2 t0
+play 1 t0
+end
+play 2 tn
+play 7 tn
+play 6 t0
+play 2 tn
+play 3 tn
+play 2 tn
+play 2 t0
+end
+play 3 tn
+pick hand 2
+confirm
+play 8 tn
+play 8 tn
+play 3 tn
+play 9 t1
+play 5 tn
+play 3 tn
+play 7 t0
+play 5 t0
+play 3 tn
+pick hand 3
+confirm
+play 7 tn
+end
+play 1 tn
+play 0 tn
+play 0 tn
+play 7 t0
+play 5 t0
+play 6 tn
+pick hand 3
+confirm
+play 5 tn
+play 9 t0
+play 8 t0
+play 3 t0
+play 1 tn
+pick grid 24
+play 8 t1
+play 3 tn
+pick hand 2
+confirm
+play 7 t1
+play 4 tn
+play 7 t1
+play 4 t1
+play 0 tn
+end
+play 0 tn
+play 1 tn
+play 0 t1
+play 5 t1
+play 1 t1
+play 3 t1
+confirm
+play 3 tn
+potion 0 tn
+pick hand 3
+pick hand 0
+pick hand 1
+confirm
+play 0 tn
+play 1 t2
+play 0 tn
+play 0 tn
+end
+play 0 tn
+play 1 t0
+play 2 tn
+end
+play 2 tn
+play 3 tn
+play 4 tn
+pick hand 5
+confirm
+play 5 tn
+pick hand 4
+confirm
+play 0 tn
+pick hand 2
+confirm
+play 0 tn
+pick hand 6
+confirm
+play 7 tn
+play 7 tn
+play 4 tn
+play 5 t0
+play 2 t1
+play 1 t2
+end
+play 3 tn
+play 0 tn
+pick hand 1
+confirm
+play 4 tn
+play 1 t0
+play 2 tn
+play 4 tn
+play 6 tn
+play 6 tn
+pick grid 4
+play 5 tn
+pick grid 13
+play 6 t2
+play 6 t2
+play 5 tn
+end
+play 3 tn
+play 8 tn
+play 0 tn
+play 9 tn
+play 5 t2
+play 2 tn
+play 2 t2
+play 3 tn
+pick hand 4
+confirm
+play 9 t2
+play 3 tn
+pick hand 7
+confirm
+play 9 t2
+play 1 tn
+play 8 t2
+end
+play 2 tn
+play 8 t2
+play 7 t2
+play 9 t2
+play 8 tn
+play 6 t2
+play 4 tn
+pick hand 4
+confirm
+play 8 t2
+end
+play 7 t2
+play 2 tn
+play 9 t2
+play 8 tn
+play 9 tn
+play 1 t2
+play 7 tn
+play 6 tn
+play 8 t2
+play 0 tn
+play 7 t2
+play 5 t2
+play 1 tn
+play 0 t2
+play 6 t2
+play 5 t2
+play 4 tn
+play 4 tn
+confirm
+opt 0
+opt 0
+opt 0
+opt 0
+opt 0
+opt 2
+opt 0
+confirm
+opt 0
+opt 0
+opt 9
+opt 0
+discard_potion 0
+opt 0
+skip
+opt 0
+skip
+confirm
+opt 0
+play 4 tn
+pick hand 3
+confirm
+play 3 tn
+pick hand 3
+confirm
+play 3 tn
+play 2 tn
+play 2 t1
+play 0 tn
+play 0 tn
+end
+potion 1 tn
+pick grid 0
+play 4 tn
+play 4 tn
+pick hand 0
+confirm
+play 4 tn
+play 3 tn
+play 1 tn
+pick grid 0
+play 3 tn
+pick hand 4
+confirm
+play 0 tn
+play 1 t1
+play 0 t1
+end
+play 4 tn
+pick hand 3
+confirm
+play 0 t0
+play 3 tn
+play 0 tn
+play 0 tn
+pick hand 1
+confirm
+play 2 tn
+pick grid 10
+play 3 tn
+end
+play 3 t1
+play 3 tn
+play 5 tn
+pick hand 1
+confirm
+play 4 tn
+play 4 t1
+end
+play 3 tn
+play 1 tn
+play 0 tn
+play 1 tn
+pick hand 3
+confirm
+play 4 tn
+pick hand 5
+confirm
+play 7 tn
+pick grid 0
+play 2 tn
+play 4 t0
+play 5 tn
+pick hand 4
+confirm
+play 7 t0
+play 2 tn
+play 7 t1
+opt 0
+opt 1
+opt 0
+opt 0
+pick choice 1
+confirm
+opt 0
+play 2 tn
+pick hand 2
+confirm
+play 3 tn
+play 2 tn
+play 1 tn
+play 2 tn
+play 0 tn
+play 0 t0
+end
+play 0 tn
+potion 1 t0
+play 0 tn
+potion 0 tn
+end
+play 3 tn
+pick hand 0
+confirm
+play 3 t0
+play 1 tn
+pick hand 4
+confirm
+play 4 tn
+play 1 tn
+pick hand 2
+confirm
+play 0 t0
+play 3 tn
+pick grid 8
+play 4 t0
+play 3 tn
+pick grid 8
+play 0 t0
+play 2 t0
+play 0 t0
+end
+play 0 tn
+play 6 tn
+play 0 tn
+play 1 t0
+play 0 tn
+play 0 tn
+play 1 tn
+play 3 tn
+play 6 t0
+play 1 t0
+play 5 tn
+pick hand 1
+confirm
+play 4 t0
+play 5 tn
+end
+play 6 tn
+play 8 tn
+play 4 t0
+play 4 tn
+play 4 tn
+play 9 t0
+play 6 t0
+play 9 t0
+play 0 tn
+play 8 tn
+play 9 t0
+play 0 tn
+play 9 t0
+play 4 tn
+play 9 t0
+play 5 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 6 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 8 tn
+play 9 t0
+play 7 tn
+play 9 t0
+play 8 tn
