@@ -10,10 +10,16 @@
 //! §5): they name cards within this block only, and a later step may number the same card
 //! differently, so a consumer keeps a card's identity (id, upgrades), never its ordinal.
 
-/// Card objects of one state (`cards`).
-pub const STS_MAX_CARDS: usize = 384;
-/// Ordinals of one pile or card list (`master_deck`, `hand`, ..., `ui.grid.target`).
-pub const STS_MAX_PILE: usize = 256;
+/// Card objects of one state (`cards`). Java's `CardGroup`s have no capacity, so a loop that
+/// makes and exhausts a card every few inputs grows a pile until the env's run decision cap
+/// (`sts_env::sts::RUN_DECISION_CAP`, 3000 inputs) ends the run: Greedy5M-001 p16 game
+/// 15708406830410485833 (Corruption, Dead Branch) ends at that cap holding 771 cards, 725 of them
+/// exhausted. 4096 holds a card made at every input of a run plus a full deck.
+pub const STS_MAX_CARDS: usize = 4096;
+/// Ordinals of one pile or card list (`master_deck`, `hand`, ..., `ui.grid.target`): a pile
+/// can hold every card of the state. A fill writes and compares a pile's first `n` entries only,
+/// so the capacity costs memory, not time.
+pub const STS_MAX_PILE: usize = STS_MAX_CARDS;
 pub const STS_MAX_RELICS: usize = 64;
 pub const STS_MAX_POTIONS: usize = 8;
 /// Powers of the player, or of one monster.
@@ -25,8 +31,9 @@ pub const STS_MAX_POWERS: usize = 48;
 /// Revive (neither twice in a row). Under a 30-turn combat cap the longest is Reptomancer's,
 /// 3 + 2 * 20 = 43; recorded Greedy5M-001 runs reached 27 (67,566 games measured).
 pub const STS_MAX_MONSTERS: usize = 64;
-/// Legal inputs of one decision.
-pub const STS_MAX_LEGAL: usize = 256;
+/// Legal inputs of one decision: a grid select offers a whole pile (Exhume over the exhaust
+/// pile), any other decision fewer than 256 (a turn: 10 cards and 5 potions, each on 5 targets).
+pub const STS_MAX_LEGAL: usize = STS_MAX_PILE + 256;
 /// Items of a short screen list (reward items, a card reward's group, shop slots, campfire
 /// buttons, event dialog options).
 pub const STS_MAX_ITEMS: usize = 16;
@@ -35,7 +42,7 @@ pub const STS_RNG_STREAMS: usize = 14;
 /// "STSB", little-endian.
 pub const STS_BLOCK_MAGIC: u32 = 0x4253_5453;
 /// Bumped whenever the block's layout changes; `sts_layout_hash` changes with it.
-pub const STS_ABI_VERSION: u32 = 2;
+pub const STS_ABI_VERSION: u32 = 3;
 
 /// The block's first bytes: a consumer checks `magic`, `abi_version`, `block_size` and
 /// `layout_hash` against what it was built for and refuses a mismatch.
@@ -188,6 +195,37 @@ pub struct StsPlayer {
     pub limbo: StsPile,
 }
 
+// The piles end the player record, so a clear or compare takes its head as one byte range.
+const _: () = assert!(
+    std::mem::offset_of!(StsPlayer, master_deck) + 6 * std::mem::size_of::<StsPile>()
+        == std::mem::size_of::<StsPlayer>()
+);
+
+impl StsPlayer {
+    /// The piles, in field order; they end the struct, from `master_deck` on.
+    pub(crate) fn piles(&self) -> [&StsPile; 6] {
+        [
+            &self.master_deck,
+            &self.hand,
+            &self.draw,
+            &self.discard,
+            &self.exhaust,
+            &self.limbo,
+        ]
+    }
+
+    pub(crate) fn piles_mut(&mut self) -> [&mut StsPile; 6] {
+        [
+            &mut self.master_deck,
+            &mut self.hand,
+            &mut self.draw,
+            &mut self.discard,
+            &mut self.exhaust,
+            &mut self.limbo,
+        ]
+    }
+}
+
 /// One reward item of `ui.combat_reward.rewards`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -262,6 +300,14 @@ pub struct StsUi {
     pub shop_colorless_price: [i32; STS_MAX_ITEMS],
     pub shop_relics: [StsShopItem; STS_MAX_ITEMS],
     pub shop_potions: [StsShopItem; STS_MAX_ITEMS],
+}
+
+impl StsUi {
+    /// `grid_target`'s byte range in the struct.
+    pub(crate) fn grid_target_bytes() -> (usize, usize) {
+        let g = std::mem::offset_of!(StsUi, grid_target);
+        (g, g + std::mem::size_of::<StsPile>())
+    }
 }
 
 /// `room`: the room's class and the records of the room kinds that have one.

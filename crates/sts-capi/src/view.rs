@@ -1,4 +1,4 @@
-//! The state view (C ABI 3): a handle's own [`StsStateBlock`], kept by the library and rewritten
+//! The state view (C ABI 3 and later): a handle's own [`StsStateBlock`], kept by the library and rewritten
 //! in place by every step, with a generation per region so a caller re-reads only the regions
 //! that changed. The view's block is the block `sts_episode_fill` writes at the same decision,
 //! byte for byte; it adds the event's private fields a reader needed JSON for
@@ -24,10 +24,10 @@ use crate::fill::FillError;
 use crate::fill_game::{clear_written, fill_zeroed};
 use crate::names::names;
 
-/// The C ABI's version, as `sts_abi_version` reports it: 3 adds the view, the name table and
-/// `sts_abi_version` itself to ABI 2's functions, which are unchanged (the block, its layout
-/// and `STS_ABI_VERSION`, the block's own version, included).
-pub const STS_CAPI_VERSION: u32 = 3;
+/// The C ABI's version, as `sts_abi_version` reports it: 3 added the view, the name table and
+/// `sts_abi_version` itself to ABI 2's functions; 4 keeps every function and carries block
+/// `STS_ABI_VERSION` 3, whose piles and card list hold a whole run's cards.
+pub const STS_CAPI_VERSION: u32 = 4;
 /// "STSV", little-endian.
 pub const STS_VIEW_MAGIC: u32 = 0x5654_5453;
 /// Regions of the view, the indices of [`StsView::generation`] ([`StsRegion`]).
@@ -159,6 +159,43 @@ fn sync_list<T: Copy>(to_n: &mut u32, to: &mut [T], from_n: u32, from: &[T]) -> 
     true
 }
 
+/// [`sync`] of `to`'s bytes `r` from `from`'s.
+fn sync_bytes<T: Copy>(to: &mut T, from: &T, r: std::ops::Range<usize>) -> bool {
+    let src = &bytes_of(from)[r.clone()];
+    // SAFETY: block records have no padding and every byte pattern is valid; `r` is in bounds
+    // (the slice above checked it against the same type).
+    let dst =
+        unsafe { std::slice::from_raw_parts_mut((to as *mut T as *mut u8).add(r.start), r.len()) };
+    if dst == src {
+        return false;
+    }
+    dst.copy_from_slice(src);
+    true
+}
+
+fn sync_pile(to: &mut StsPile, from: &StsPile) -> bool {
+    sync_list(&mut to.n, &mut to.ord, from.n, &from.ord)
+}
+
+/// [`sync`] of the player, its piles compared up to their counts.
+fn sync_player(to: &mut StsPlayer, from: &StsPlayer) -> bool {
+    let head = std::mem::offset_of!(StsPlayer, master_deck);
+    let mut changed = sync_bytes(to, from, 0..head);
+    for (t, f) in to.piles_mut().into_iter().zip(from.piles()) {
+        changed |= sync_pile(t, f);
+    }
+    changed
+}
+
+/// [`sync`] of the ui, its grid target compared up to its count.
+fn sync_ui(to: &mut StsUi, from: &StsUi) -> bool {
+    let (g, e) = StsUi::grid_target_bytes();
+    let before = sync_bytes(to, from, 0..g);
+    let grid = sync_pile(&mut to.grid_target, &from.grid_target);
+    let after = sync_bytes(to, from, e..std::mem::size_of::<StsUi>());
+    before | grid | after
+}
+
 fn tag_i32(v: Option<&Value>, null_is_absent: bool) -> (u32, i32) {
     match v {
         None => (StsFieldTag::Absent as u32, 0),
@@ -259,7 +296,7 @@ impl ViewStore {
             sync(&mut b.header, &s.header),
             sync(&mut b.run, &s.run),
             sync(&mut b.rng, &s.rng),
-            sync(&mut b.player, &s.player),
+            sync_player(&mut b.player, &s.player),
             sync_list(
                 &mut b.n_monsters,
                 &mut b.monsters,
@@ -267,7 +304,7 @@ impl ViewStore {
                 &s.monsters,
             ),
             sync_list(&mut b.n_cards, &mut b.cards, s.n_cards, &s.cards),
-            sync(&mut b.ui, &s.ui),
+            sync_ui(&mut b.ui, &s.ui),
             sync(&mut b.room, &s.room),
             sync_list(&mut b.n_legal, &mut b.legal, s.n_legal, &s.legal),
             sync(&mut v.event, &event),

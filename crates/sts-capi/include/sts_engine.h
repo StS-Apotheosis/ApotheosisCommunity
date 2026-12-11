@@ -9,11 +9,17 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-// Card objects of one state (`cards`).
-#define STS_MAX_CARDS 384
+// Card objects of one state (`cards`). Java's `CardGroup`s have no capacity, so a loop that
+// makes and exhausts a card every few inputs grows a pile until the env's run decision cap
+// (`sts_env::sts::RUN_DECISION_CAP`, 3000 inputs) ends the run: Greedy5M-001 p16 game
+// 15708406830410485833 (Corruption, Dead Branch) ends at that cap holding 771 cards, 725 of them
+// exhausted. 4096 holds a card made at every input of a run plus a full deck.
+#define STS_MAX_CARDS 4096
 
-// Ordinals of one pile or card list (`master_deck`, `hand`, ..., `ui.grid.target`).
-#define STS_MAX_PILE 256
+// Ordinals of one pile or card list (`master_deck`, `hand`, ..., `ui.grid.target`): a pile
+// can hold every card of the state. A fill writes and compares a pile's first `n` entries only,
+// so the capacity costs memory, not time.
+#define STS_MAX_PILE STS_MAX_CARDS
 
 #define STS_MAX_RELICS 64
 
@@ -30,8 +36,9 @@
 // 3 + 2 * 20 = 43; recorded Greedy5M-001 runs reached 27 (67,566 games measured).
 #define STS_MAX_MONSTERS 64
 
-// Legal inputs of one decision.
-#define STS_MAX_LEGAL 256
+// Legal inputs of one decision: a grid select offers a whole pile (Exhume over the exhaust
+// pile), any other decision fewer than 256 (a turn: 10 cards and 5 potions, each on 5 targets).
+#define STS_MAX_LEGAL (STS_MAX_PILE + 256)
 
 // Items of a short screen list (reward items, a card reward's group, shop slots, campfire
 // buttons, event dialog options).
@@ -44,12 +51,12 @@
 #define STS_BLOCK_MAGIC 1112757331
 
 // Bumped whenever the block's layout changes; `sts_layout_hash` changes with it.
-#define STS_ABI_VERSION 2
+#define STS_ABI_VERSION 3
 
-// The C ABI's version, as `sts_abi_version` reports it: 3 adds the view, the name table and
-// `sts_abi_version` itself to ABI 2's functions, which are unchanged (the block, its layout
-// and `STS_ABI_VERSION`, the block's own version, included).
-#define STS_CAPI_VERSION 3
+// The C ABI's version, as `sts_abi_version` reports it: 3 added the view, the name table and
+// `sts_abi_version` itself to ABI 2's functions; 4 keeps every function and carries block
+// `STS_ABI_VERSION` 3, whose piles and card list hold a whole run's cards.
+#define STS_CAPI_VERSION 4
 
 // "STSV", little-endian.
 #define STS_VIEW_MAGIC 1448367187
@@ -541,8 +548,8 @@ int64_t sts_episode_act(struct StsEpisode *ep,
                         uint8_t *out,
                         size_t cap);
 
-// The C ABI's version: 3 for a library with the view ([`sts_episode_view`]) and
-// [`sts_name_table`]. A library without this function is ABI 2.
+// The C ABI's version ([`STS_CAPI_VERSION`]): 3 or more for a library with the view
+// ([`sts_episode_view`]) and [`sts_name_table`]. A library without this function is ABI 2.
 uint32_t sts_abi_version(void);
 
 // The view's size in bytes (`sizeof(StsView)`).

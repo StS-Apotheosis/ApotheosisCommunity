@@ -442,11 +442,50 @@ fn a_respawners_long_fight_fits_the_block() {
         assert_eq!(n, cap as i64, "step {steps} {line}: {}", last_error());
         if block.n_monsters > most {
             most = block.n_monsters;
-            check(&block, &w.state(), &w.legal(), &format!("step {steps} {line}"));
+            check(
+                &block,
+                &w.state(),
+                &w.legal(),
+                &format!("step {steps} {line}"),
+            );
         }
         steps += 1;
     }
     assert_eq!((steps, most), (2047, 25));
+}
+
+/// A recorded Greedy run (sts-trace Greedy5M-001 p16, game 15708406830410485833; the env's
+/// inputs, tests/data/long_exhaust_run.txt) whose act-4 fight loops Corruption and Dead Branch
+/// until the run's 3000-input cap: the exhaust pile reaches 725 cards and the state 771, past
+/// ABI 2's 256 and 384. Every step fills a block, and the piles are copied whole.
+#[test]
+fn a_loop_that_exhausts_hundreds_of_cards_fits_the_block() {
+    let text = include_str!("data/long_exhaust_run.txt");
+    let mut lines = text.lines();
+    let seed = lines.next().unwrap().strip_prefix("seed ").unwrap();
+    let w = Walk::new(seed.parse().unwrap());
+    let mut block = new_block();
+    let (mut steps, mut most, mut cards) = (0, 0, 0);
+    for line in lines {
+        let (out, cap) = as_bytes(&mut block);
+        let n = unsafe { sts_episode_act(w.ep, line.as_ptr(), line.len(), out, cap) };
+        assert_eq!(n, cap as i64, "step {steps} {line}: {}", last_error());
+        cards = cards.max(block.n_cards);
+        if block.player.exhaust.n > most {
+            most = block.player.exhaust.n;
+            if most % 100 == 0 || most == 257 {
+                check(
+                    &block,
+                    &w.state(),
+                    &w.legal(),
+                    &format!("step {steps} {line}"),
+                );
+            }
+        }
+        steps += 1;
+    }
+    check(&block, &w.state(), &w.legal(), "the last step");
+    assert_eq!((steps, most, cards), (3000, 725, 771));
 }
 
 #[test]
