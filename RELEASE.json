@@ -3,10 +3,10 @@
   "commit": "fde13b0e2e4d87a059aa5c590d58103e8b9ebb48",
   "dirty": [],
   "made_at": "2026-12-05T20:40:15Z",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "github": "StS-Apotheosis/ApotheosisCommunity",
   "placeholder": false,
-  "wheel_url": "https://github.com/StS-Apotheosis/ApotheosisCommunity/releases/download/v1.2.0",
+  "wheel_url": "https://github.com/StS-Apotheosis/ApotheosisCommunity/releases/download/v2.0.0",
   "engine_digest": "cdb3b6fd616c3f1b2ce09464831f569a8a83bbda2b4fc109dca6f0f2be9858ed",
   "models": {
     "pi3c10_1795090177_s2": {
