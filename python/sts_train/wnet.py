@@ -155,6 +155,23 @@ def tower_rep(agent, obs: dict[str, torch.Tensor]) -> torch.Tensor:
     return rep
 
 
+def can_compile(device) -> bool:
+    """Whether ``torch.compile`` (Inductor) can compile a `WNet` on ``device``: CUDA with Triton
+    available. Official Windows CUDA builds of PyTorch ship without Triton, where
+    `load_wnet(..., compiled=True)` succeeds lazily at load time and fails with ``TritonMissing``
+    on the first forward pass."""
+    if torch.device(device).type != "cuda":
+        return False
+    try:
+        from torch.utils._triton import has_triton
+
+        return bool(has_triton())
+    except Exception:  # noqa: BLE001
+        import importlib.util
+
+        return importlib.util.find_spec("triton") is not None
+
+
 def load_wnet(path: str, schema, device, args: dict | None = None, env=None, compiled: bool = False) -> WNet:
     """The `WNet` of a W fit's checkpoint ``path`` (module docs): the agent of ``args`` (the architecture: the policy
     checkpoint's ``ppo.py`` arguments when the fit started from it; None: the checkpoint's own ``init_args``, which every

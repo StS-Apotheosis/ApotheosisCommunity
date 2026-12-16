@@ -192,7 +192,18 @@ class TorchPlayer:
         self.schema = self.env.schema()
         self.ring = self.env.alloc_ring(2)
         self.env.reset(0)
-        self.la = Lookahead(self.env, self.agent, self.tables, self.device, pin=self.device.type == "cuda", **kw)
+        # Pre-load path-valued W/V networks eager so play-time search stays strictly eager on every
+        # device (module docs: no torch.compile) and never triggers Inductor/Triton compilation
+        # (which crashes with TritonMissing on Windows CUDA). `self.kw` keeps the string paths.
+        import os
+        from sts_train import wnet
+
+        la_kw = dict(kw)
+        for net_key in ("macro_w_net", "combat_v_net", "combat_w_net"):
+            val = la_kw.get(net_key)
+            if isinstance(val, (str, os.PathLike)):
+                la_kw[net_key] = wnet.cached(os.fspath(val), self.schema, self.device, self.env, compiled=False)
+        self.la = Lookahead(self.env, self.agent, self.tables, self.device, pin=self.device.type == "cuda", **la_kw)
         if self.la.exit_snap is not None or self.la.charges is not None:
             raise ValueError("the combat exit term and the combat charges read trackers of every step of the episode, which "
                              "this backend does not rebuild at a decision: a recipe with combat_exit 'w' and no charges")
