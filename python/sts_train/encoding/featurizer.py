@@ -343,6 +343,11 @@ class Bags:
     mix: dict[str, tuple[torch.Tensor, ...]] = field(default_factory=dict)
     # The deck evaluator's units (`gauntlet.units`; ``--gauntlet``), or None: no unit in this batch, or off.
     gauntlet: dict[str, torch.Tensor] | None = None
+    # Optional CPU-side pre-deduplication hints (``name -> (unique_idx [U, K], inv [M])``) and
+    # uniform token types (all ``M`` rows identical, e.g. ROOM across combat rollout lines): exact
+    # acceleration hints read by `TokenEncoder.embed`, None/empty by default.
+    pre_unique: dict[str, tuple[torch.Tensor, torch.Tensor]] | None = None
+    uniform: set[str] | None = None
 
 
 class _Group(nn.Module):
@@ -404,13 +409,20 @@ class _Group(nn.Module):
             v = v[:, None] if v.dim() == 1 else v
             if v.shape[1] != len(metas):
                 raise ValueError(f"derived value {name!r} has {v.shape[1]} columns, its slots {len(metas)}")
-            parts.append(v.long())
+            parts.append(v if v.dtype == torch.long else v.long())
         m = (parts[0] if parts else derived["_like"]).shape[0]
         device = self.lo.device
+        if not torch.compiler.is_compiling() and m == 0:
+            return torch.empty((0, self.lo.shape[0] + 1), dtype=torch.int32, device=device)
         if not parts:
             return torch.full((m, 1), type_row, dtype=torch.int32, device=device)
         c = torch.clamp(torch.cat(parts, 1), self.lo, self.hi)
         rows = torch.where(c > self.lo, c + self.off, 0)
+        if not torch.compiler.is_compiling() and device.type == "cpu":
+            out = torch.empty((m, rows.shape[1] + 1), dtype=torch.int32, device=device)
+            out[:, :-1] = rows
+            out[:, -1] = type_row
+            return out
         return torch.cat([rows, torch.full((m, 1), type_row, dtype=torch.long, device=device)], 1).to(torch.int32)
 
 
@@ -983,6 +995,58 @@ class Featurizer(nn.Module):
         masks rows that are no option (an action of another verb)."""
         oc = self.col["options"]
         kind = o[:, oc["kind"]]
+        if not torch.compiler.is_compiling() and kind.device.type == "cpu":
+            M = kind.shape[0]
+            if M == 0:
+                d = {"o_kind": kind}
+                for name in self.option_features:
+                    if name not in ("kind", "enabled"):
+                        d["o_" + name] = kind
+                if self.cfg.final:
+                    d["o_burning"] = kind
+                return d
+            if present is not None and not bool(present.any()):
+                miss = torch.full((M,), MISSING, dtype=torch.long)
+                d = {"o_kind": miss}
+                for name in self.option_features:
+                    if name not in ("kind", "enabled"):
+                        d["o_" + name] = miss
+                if self.cfg.final:
+                    d["o_burning"] = miss
+                return d
+            if present is None:
+                present = torch.ones((M,), dtype=torch.bool)
+                active_kinds = set(kind.tolist())
+            else:
+                active_kinds = set(kind[present].tolist())
+            miss = torch.full((M,), MISSING, dtype=torch.long)
+            d = {"o_kind": torch.where(present, kind, MISSING)}
+            for name in self.option_features:
+                if name not in ("kind", "enabled"):
+                    d["o_" + name] = miss
+            for code, col, feature in self.option_reads:
+                if code not in active_kinds:
+                    continue
+                v = o[:, oc[col]] + OPTION_SHIFT.get(feature, 0)
+                d["o_" + feature] = torch.where(present & (kind == code), v, d["o_" + feature])
+            if self.entity_kind in active_kinds:
+                sel, eid = (o[:, oc[c]] for c in S.OPTION_ENTITY_COLS)
+                named = present & (kind == self.entity_kind)
+                active_sel = set(sel[named].tolist())
+                for code, feature in self.entity_reads:
+                    if code not in active_sel:
+                        continue
+                    d["o_" + feature] = torch.where(named & (sel == code), eid, d["o_" + feature])
+            if self.cfg.final:
+                map_code = self.enum["option_kind"]["MAP"]
+                if map_code in active_kinds:
+                    to_map = present & (kind == map_code)
+                    burning = to_map & (o[:, oc["p2"]] == self.emerald)
+                    d["o_map_symbol"] = torch.where(burning, self.emerald_as, d["o_map_symbol"])
+                    d["o_burning"] = torch.where(to_map, burning.long(), MISSING)
+                else:
+                    d["o_burning"] = miss
+            return d
         if present is None:
             present = torch.ones_like(kind, dtype=torch.bool)
         d = {"o_kind": torch.where(present, kind, MISSING)}
@@ -1048,6 +1112,8 @@ class Featurizer(nn.Module):
                 overflow: torch.Tensor | None = None):
         """Bags, creature and source ids of the legal actions ``(b, a)`` (spec §3.9); ``overflow [B, A]`` (draft 14, with a
         preview in the batch): which actions' previews dropped tokens to the budget, the flag ``action.s_overflow``."""
+        if not torch.compiler.is_compiling() and a.device.type == "cpu":
+            return self._action_cpu(obs, scal, mon, b, a, overflow)
         sc, cc, mc, pc = self.col["scalars"], self.card_col, self.col["monsters"], self.col["potions"]
         loc = self.enum["loc"]
         V = self.verb
@@ -1109,6 +1175,119 @@ class Featurizer(nn.Module):
                     d["needs_wing"] = torch.where(on, dest[:, self.col["paths"]["needs_wing"]], MISSING)
         if self.cfg.s:  # draft 14: the budget's overflow flag reaches the action token (no preview in the batch: no row)
             d["s_overflow"] = torch.full_like(a, MISSING) if overflow is None else overflow[b, a].long()
+        return self.groups["ACTION"](x, d, self.type_row["ACTION"]), creature, src
+
+    def _action_cpu(self, obs: dict[str, torch.Tensor], scal: torch.Tensor, mon: torch.Tensor, b: torch.Tensor, a: torch.Tensor,
+                    overflow: torch.Tensor | None = None):
+        """CPU fast path of `_action`: skips unused verb branches (options/paths on combat batches, cards on map/event batches)
+        with zero host syncs; bit-for-bit identical to `_action`."""
+        sc, cc, mc, pc = self.col["scalars"], self.card_col, self.col["monsters"], self.col["potions"]
+        loc = self.enum["loc"]
+        V = self.verb
+        M = a.shape[0]
+        if M == 0:
+            K = self.groups["ACTION"].lo.shape[0] + 1
+            return torch.empty((0, K), dtype=torch.int32), b, b
+        verb, srow, tgt = self.lay_verb[a], self.lay_src[a], self.lay_tgt[a]
+        play, select = verb == V["PLAY"], verb == V["SELECT_CARD"]
+        is_card = play | select
+        is_pot = (verb == V["USE_POTION"]) | (verb == V["DISCARD_POTION"])
+        targeted = tgt >= 0
+        row = srow.clamp(min=0)
+        miss = torch.full((M,), MISSING, dtype=torch.long)
+        gate = lambda cond, v: torch.where(cond if v.dim() == 1 else cond[:, None], v, MISSING)  # noqa: E731
+        has_card = bool(is_card.any())
+        has_pot = bool(is_pot.any())
+        aimed = play & targeted
+        has_aimed = bool(aimed.any())
+        if has_card:
+            x = self._card_rows(obs, b, row.clamp(max=obs["cards"].shape[1] - 1))
+            d, hits = self._content(x)
+            sel_loc = x[:, cc["loc"]]
+            price = x[:, cc["price"]]
+            if not bool(is_card.all()):
+                d = {k: gate(is_card, v) for k, v in d.items()}
+                x = gate(is_card, x)
+        else:
+            x = miss.unsqueeze(1).expand(M, obs["cards"].shape[-1] + obs["cards_b"].shape[-1])
+            d = {"id_upgraded": miss, "ctype": miss, "ctarget": miss, "cost_kind": miss, "dmg_live": miss, "blk_live": miss}
+            if self.cfg.upgrade == "separate":
+                d["id_base"] = miss
+            if self.cfg.effects:
+                d["effects"] = miss.unsqueeze(1).expand(M, len(self.effect_keys))
+                d["effect_flags"] = miss.unsqueeze(1).expand(M, len(self.effect_flags))
+            hits = torch.ones((M,), dtype=torch.long)
+            sel_loc = price = miss
+        if has_pot:
+            pot = obs["potions"][b, row.clamp(max=obs["potions"].shape[1] - 1)].long()
+            d["potion_id"] = gate(is_pot, pot[:, pc["potion_id"]])
+            d["potency"] = gate(is_pot, pot[:, pc["potency"]])
+        else:
+            d["potion_id"] = d["potency"] = miss
+        t = tgt.clamp(min=0)
+        if has_aimed:
+            hover = obs["hand_dmg"][b, row.clamp(max=obs["hand_dmg"].shape[1] - 1), t].long()
+            d["hover_dmg"] = gate(aimed, hover)
+        else:
+            hover = torch.zeros((M,), dtype=torch.long)
+            d["hover_dmg"] = miss
+        has_sel = bool(select.any())
+        has_conf = bool((verb == V["CONFIRM"]).any())
+        has_skip = bool((verb == V["SKIP"]).any())
+        d.update(
+            verb=verb,
+            targeted=targeted,
+            purpose=gate(select | (verb == V["CONFIRM"]), scal[b, sc["select_purpose"]]) if (has_sel or has_conf) else miss,
+            sel_loc=gate(select, sel_loc) if has_sel else miss,
+            skip=gate(verb == V["SKIP"], scal[b, sc["skip_meaning"]]) if has_skip else miss,
+        )
+        if self.cfg.hints:
+            if has_aimed:
+                target = mon[b, t]
+                left = (target[:, mc["hp"]] + target[:, mc["block"]] - hits * hover.clamp(min=0)).clamp(min=0)
+                d.update(target_left=gate(aimed, left), lethal=aimed & (left == 0))
+            else:
+                d.update(target_left=miss, lethal=torch.zeros((M,), dtype=torch.bool))
+        creature = torch.where(targeted, tgt + MONSTER_CREATURE_BASE, 0)
+        src = torch.where(is_card, srow + CARD_SRC_BASE, torch.where(is_pot, srow + POTION_SRC_BASE, 0))
+        if self.cfg.meta:
+            choose = verb == V["CHOOSE_OPTION"]
+            has_choose = bool(choose.any())
+            if has_choose:
+                orow = obs["options"][b, row.clamp(max=obs["options"].shape[1] - 1)].long()
+                d.update(self._option_content(orow, choose))
+                src = torch.where(choose, srow + OPTION_SRC_BASE, src)
+                reward = choose & (orow[:, self.col["options"]["kind"]] == self.enum["option_kind"]["REWARD"])
+                creature = torch.where(reward, srow + ITEM_CREATURE_BASE, creature)
+                oc = self.col["options"]
+                to_map = choose & (orow[:, oc["kind"]] == self.enum["option_kind"]["MAP"])
+                has_map = bool(to_map.any())
+            else:
+                d["o_kind"] = miss
+                for name in self.option_features:
+                    if name not in ("kind", "enabled"):
+                        d["o_" + name] = miss
+                if self.cfg.final:
+                    d["o_burning"] = miss
+                has_map = False
+            d["price"] = gate(select & (sel_loc == loc["OFFER_SHOP"]), price) if has_sel else miss
+            if self.cfg.paths:
+                if has_map:
+                    n = obs["paths"].shape[1]
+                    dest = obs["paths"][b, (srow + 1).clamp(0, n - 1)].long()
+                    on = to_map & (srow + 1 < n)
+                    d["path"] = torch.where(on[:, None], self._path(dest), MISSING)
+                    if self.cfg.wing:
+                        d["needs_wing"] = torch.where(on, dest[:, self.col["paths"]["needs_wing"]], MISSING)
+                else:
+                    path_w = len(self.path_cols) + (1 if self.cfg.wing else 0) + (len(self.route_cols) if self.cfg.route else 0)
+                    d["path"] = miss.unsqueeze(1).expand(M, path_w)
+                    if self.cfg.wing:
+                        d["needs_wing"] = miss
+            elif self.cfg.map_src == "node" and has_map:
+                src = torch.where(to_map, orow[:, self.col["options"]["ref_row"]] + MAP_SRC_BASE, src)
+        if self.cfg.s:
+            d["s_overflow"] = miss if overflow is None else overflow[b, a].long()
         return self.groups["ACTION"](x, d, self.type_row["ACTION"]), creature, src
 
     def _s_values(self, obs: dict[str, torch.Tensor], x: torch.Tensor, b: torch.Tensor) -> dict[str, torch.Tensor]:
@@ -1236,6 +1415,12 @@ class Featurizer(nn.Module):
         (weight their expected count, the count / 100: a sum, so a fight's size shows). Row 0, no
         encounter, is empty (the zero vector); an all-zero `encounter_meta` leaves each encounter its
         ``E_encounter`` row alone."""
+        if not torch.compiler.is_compiling():
+            key = (self.enc_monster.data_ptr(), self.enc_monster._version, self.enc_count.data_ptr(),
+                   self.enc_count._version, self.enc_monster.device)
+            cached = getattr(self, "_enc_cache", None)
+            if cached is not None and cached[0] == key:
+                return cached[1]
         E = self.enc_monster.shape[0]
         ids = torch.arange(E, device=self.enc_monster.device)
         lo, hi, off = self.bag_meta[self.bag_tables.index("E_encounter")]
@@ -1246,7 +1431,10 @@ class Featurizer(nn.Module):
         mon = mid > lo
         rows = torch.cat([own[:, None], torch.where(mon, mid + off, 0)], 1)
         w = torch.cat([(own > 0).double()[:, None], torch.where(mon, self.enc_count.double() / COUNT_UNIT, 0.0)], 1)
-        return rows.to(torch.int32), w
+        res = (rows.to(torch.int32), w)
+        if not torch.compiler.is_compiling():
+            self._enc_cache = (key, res)
+        return res
 
     # ---- the batch ----------------------------------------------------------------------------
     @property
@@ -1369,79 +1557,134 @@ class Featurizer(nn.Module):
         add("PLAYER", bag("PLAYER", scal, d), every, zero, one, creature=zero + PLAYER_CREATURE)
         frac["PLAYER"] = _fraction(scal[:, sc["hp"]], scal[:, sc["max_hp"]])
 
+        def empty_idx(name: str) -> torch.Tensor:
+            return torch.empty((0, self.groups[name].lo.shape[0] + 1), dtype=torch.int32, device=dev)
+
+        fast_cpu = not static and not torch.compiler.is_compiling() and dev.type == "cpu"
+        fast_empty = not static and not torch.compiler.is_compiling()
+        pre_unique: dict[str, tuple[torch.Tensor, torch.Tensor]] = {}
+        uniform: set[str] = set()
+
         b, r, rank, n = present("MONSTER")
-        x = mon[b, r]
-        d = {}
-        if self.cfg.hints:
-            d = {"hp_block": x[:, mc["hp"]] + x[:, mc["block"]], "intent_total": x[:, mc["intent_dmg"]] * x[:, mc["intent_hits"]]}
-        add("MONSTER", bag("MONSTER", x, d), b, rank, n, creature=r + MONSTER_CREATURE_BASE)
-        frac["MONSTER"] = _fraction(x[:, mc["hp"]], x[:, mc["max_hp"]])
+        if fast_empty and b.shape[0] == 0:
+            add("MONSTER", empty_idx("MONSTER"), b, rank, n, creature=b)
+            frac["MONSTER"] = torch.empty((0,), dtype=torch.float64, device=dev)
+        else:
+            x = mon[b, r]
+            d = {}
+            if self.cfg.hints:
+                d = {"hp_block": x[:, mc["hp"]] + x[:, mc["block"]], "intent_total": x[:, mc["intent_dmg"]] * x[:, mc["intent_hits"]]}
+            add("MONSTER", bag("MONSTER", x, d), b, rank, n, creature=r + MONSTER_CREATURE_BASE)
+            frac["MONSTER"] = _fraction(x[:, mc["hp"]], x[:, mc["max_hp"]])
 
         b, r, rank, n = present("CARD")
-        x = self._card_rows(obs, b, r)
-        # `group` names a GRID row's source pile and is 0 otherwise (spec §3.4); out of combat the
-        # env also writes a reward card's item index there (-1: no item), which no summand reads:
-        # under `meta` it is the row's owner, the reward item (`spec_data.CREATURE_OF`). (In place:
-        # `x` is a fresh gather, and its slot keeps its place, so combat bags are unchanged.)
-        card_creature = None
-        if self.cfg.meta:
-            item = x[:, cc["group"]]
-            reward_row = (x[:, cc["loc"]] == self.enum["loc"]["OFFER_REWARD"]) & (item >= 0)
-            card_creature = torch.where(reward_row, item + ITEM_CREATURE_BASE, 0)  # a new tensor: before the zeroing
-        x[:, cc["group"]] *= x[:, cc["loc"]] == self.enum["loc"]["GRID"]
-        d, _ = self._content(x)
-        d["pos"] = torch.where(x[:, self.card_col["pos_known"]] != 0, x[:, self.card_col["pos"]] + 1, MISSING)
-        if self.cfg.meta:  # a shop card's price (OFFER_SHOP rows only; the column is stale elsewhere)
-            d["price"] = torch.where(x[:, cc["loc"]] == self.enum["loc"]["OFFER_SHOP"], x[:, cc["price"]], MISSING)
-        if self.cfg.draw:  # draft 12: the odds in 1/10000 as the rounded percent (0, no row, off the draw pile)
-            d["draw_odds"] = draw_percent(obs["cards_draw"][b, r].long().index_select(1, self.draw_card_cols))
-        add("CARD", bag("CARD", x, d), b, rank, n, creature=card_creature, src=r + CARD_SRC_BASE)
+        if fast_empty and b.shape[0] == 0:
+            add("CARD", empty_idx("CARD"), b, rank, n, creature=b if self.cfg.meta else None, src=b)
+        else:
+            x = self._card_rows(obs, b, r)
+            card_creature = None
+            if self.cfg.meta:
+                item = x[:, cc["group"]]
+                reward_row = (x[:, cc["loc"]] == self.enum["loc"]["OFFER_REWARD"]) & (item >= 0)
+                card_creature = torch.where(reward_row, item + ITEM_CREATURE_BASE, 0)
+            x[:, cc["group"]] *= x[:, cc["loc"]] == self.enum["loc"]["GRID"]
+            if fast_cpu and x.shape[0] > 32:
+                cd_raw = obs["cards_draw"][b, r].long().index_select(1, self.draw_card_cols) if self.cfg.draw else None
+                raw = torch.cat([x, cd_raw], 1) if cd_raw is not None else x
+                raw_u, inv_raw = _unique_rows_cpu(raw)
+                x_u = raw_u[:, : x.shape[1]] if cd_raw is not None else raw_u
+                d_u, _ = self._content(x_u)
+                d_u["pos"] = torch.where(x_u[:, self.card_col["pos_known"]] != 0, x_u[:, self.card_col["pos"]] + 1, MISSING)
+                if self.cfg.meta:
+                    d_u["price"] = torch.where(x_u[:, cc["loc"]] == self.enum["loc"]["OFFER_SHOP"], x_u[:, cc["price"]], MISSING)
+                if cd_raw is not None:
+                    d_u["draw_odds"] = draw_percent(raw_u[:, x.shape[1] :])
+                idx_u = bag("CARD", x_u, d_u)
+                pre_unique["CARD"] = (idx_u, inv_raw)
+                idx_card = idx_u.index_select(0, inv_raw)
+            else:
+                d, _ = self._content(x)
+                d["pos"] = torch.where(x[:, self.card_col["pos_known"]] != 0, x[:, self.card_col["pos"]] + 1, MISSING)
+                if self.cfg.meta:  # a shop card's price (OFFER_SHOP rows only; the column is stale elsewhere)
+                    d["price"] = torch.where(x[:, cc["loc"]] == self.enum["loc"]["OFFER_SHOP"], x[:, cc["price"]], MISSING)
+                if self.cfg.draw:  # draft 12: the odds in 1/10000 as the rounded percent (0, no row, off the draw pile)
+                    d["draw_odds"] = draw_percent(obs["cards_draw"][b, r].long().index_select(1, self.draw_card_cols))
+                idx_card = bag("CARD", x, d)
+            add("CARD", idx_card, b, rank, n, creature=card_creature, src=r + CARD_SRC_BASE)
 
         b, r, rank, n = present("POWER")
-        x = obs["powers"][b, r].long()
-        owner = x[:, pw["owner"]]  # 0 the player, k monster row k - 1
-        d = {"side": (owner > 0).long(), "amount_neg": -x[:, pw["amount"]], "amount2_neg": -x[:, pw["amount2"]]}
-        add("POWER", bag("POWER", x, d), b, rank, n,
-            creature=torch.where(owner > 0, owner - 1 + MONSTER_CREATURE_BASE, PLAYER_CREATURE))
+        if fast_empty and b.shape[0] == 0:
+            add("POWER", empty_idx("POWER"), b, rank, n, creature=b)
+        else:
+            x = obs["powers"][b, r].long()
+            owner = x[:, pw["owner"]]  # 0 the player, k monster row k - 1
+            d = {"side": (owner > 0).long(), "amount_neg": -x[:, pw["amount"]], "amount2_neg": -x[:, pw["amount2"]]}
+            add("POWER", bag("POWER", x, d), b, rank, n,
+                creature=torch.where(owner > 0, owner - 1 + MONSTER_CREATURE_BASE, PLAYER_CREATURE))
 
         b, r, rank, n = present("RELIC")
-        add("RELIC", bag("RELIC", obs["relics"][b, r].long(), {}), b, rank, n)
+        if fast_empty and b.shape[0] == 0:
+            add("RELIC", empty_idx("RELIC"), b, rank, n)
+        else:
+            add("RELIC", bag("RELIC", obs["relics"][b, r].long(), {}), b, rank, n)
 
         b, r, rank, n = present("POTION")
-        add("POTION", bag("POTION", obs["potions"][b, r].long(), {}), b, rank, n, src=r + POTION_SRC_BASE)
+        if fast_empty and b.shape[0] == 0:
+            add("POTION", empty_idx("POTION"), b, rank, n, src=b)
+        else:
+            add("POTION", bag("POTION", obs["potions"][b, r].long(), {}), b, rank, n, src=r + POTION_SRC_BASE)
 
         # Draft 16: the orb slots, after the potions (`spec_data.TOKEN_ORDER`). The player's own (the creature relation
         # ties them to PLAYER and to the player's powers); no source: no action names an orb.
         b, r, rank, n = present("ORB")
-        add("ORB", bag("ORB", obs["orbs"][b, r].long(), {"slot": r + 1}), b, rank, n, creature=torch.zeros_like(b) + PLAYER_CREATURE)
+        if fast_empty and b.shape[0] == 0:
+            add("ORB", empty_idx("ORB"), b, rank, n, creature=b)
+        else:
+            add("ORB", bag("ORB", obs["orbs"][b, r].long(), {"slot": r + 1}), b, rank, n, creature=torch.zeros_like(b) + PLAYER_CREATURE)
 
         if self.cfg.meta:  # draft 7: the options, then the map's nodes (draft 11: the ROOM token)
             oc, mp = self.col["options"], self.col["map"]
             b, r, rank, n = present("OPTION")
-            x = obs["options"][b, r].long()
-            # A REWARD option of row r is reward item r (`opt i` is item i): the owner of its cards.
-            reward = x[:, oc["kind"]] == self.enum["option_kind"]["REWARD"]
-            add("OPTION", bag("OPTION", x, self._option_content(x)), b, rank, n,
-                creature=torch.where(reward, r + ITEM_CREATURE_BASE, 0), src=r + OPTION_SRC_BASE)
+            if fast_empty and b.shape[0] == 0:
+                add("OPTION", empty_idx("OPTION"), b, rank, n, creature=b, src=b)
+            else:
+                x = obs["options"][b, r].long()
+                # A REWARD option of row r is reward item r (`opt i` is item i): the owner of its cards.
+                reward = x[:, oc["kind"]] == self.enum["option_kind"]["REWARD"]
+                add("OPTION", bag("OPTION", x, self._option_content(x)), b, rank, n,
+                    creature=torch.where(reward, r + ITEM_CREATURE_BASE, 0), src=r + OPTION_SRC_BASE)
 
         if self.cfg.paths:  # draft 11: the current node (`paths` row 0; the root, schema 1.26, as none without draft 15) and the bags
             b, _r, rank, n = present("ROOM")
-            x = obs["paths"][b, 0].long()
-            if not self.cfg.route:
-                x = self._node_row(x)
-            sym = x[:, self.col["paths"]["symbol"]]
-            burning = sym == self.emerald
-            path = self._path(x)
-            room_bags = self._bags(obs["bags"][b].long())
-            if self.cfg.route:
-                # Draft 15: the root's row is read as a node's (its symbol 0 and row 0 add no row), but its P(r) goes out
-                # as the root's own bag of rows (the mix's fourth entry: no row at a node), which the encoder sums through
-                # its map ``room_root``; at a node P(r) is the token's own, as before.
-                root = self.is_root(x)[:, None]
-                room_bags = (*room_bags, self.root_path(None, {"path": torch.where(root, path, MISSING)}, 0)[:, :-1])
-                path = torch.where(root, MISSING, path)
-            d = {"room_symbol": torch.where(burning, self.emerald_as, sym), "burning": burning.long(), "path": path}
-            add("ROOM", bag("ROOM", x, d), b, rank, n, bags=room_bags)
+
+            def _room_bag(p0_t: torch.Tensor, bg_t: torch.Tensor):
+                x = p0_t.long()
+                if not self.cfg.route:
+                    x = self._node_row(x)
+                sym = x[:, self.col["paths"]["symbol"]]
+                burning = sym == self.emerald
+                path = self._path(x)
+                rb = self._bags(bg_t.long())
+                if self.cfg.route:
+                    # Draft 15: the root's row is read as a node's (its symbol 0 and row 0 add no row), but its P(r) goes out
+                    # as the root's own bag of rows (the mix's fourth entry: no row at a node), which the encoder sums through
+                    # its map ``room_root``; at a node P(r) is the token's own, as before.
+                    root = self.is_root(x)[:, None]
+                    rb = (*rb, self.root_path(None, {"path": torch.where(root, path, MISSING)}, 0)[:, :-1])
+                    path = torch.where(root, MISSING, path)
+                d = {"room_symbol": torch.where(burning, self.emerald_as, sym), "burning": burning.long(), "path": path}
+                return bag("ROOM", x, d), rb
+
+            M_room = b.shape[0]
+            p0_raw = obs["paths"][b, 0]
+            bg_raw = obs["bags"][b]
+            if fast_cpu and M_room > 1 and bool((p0_raw == p0_raw[:1]).all()) and bool((bg_raw == bg_raw[:1]).all()):
+                idx1, rb1 = _room_bag(p0_raw[:1], bg_raw[:1])
+                add("ROOM", idx1.expand(M_room, -1), b, rank, n, bags=tuple(t.expand(M_room, *t.shape[1:]) for t in rb1))
+                uniform.add("ROOM")
+            else:
+                idx_r, room_bags = _room_bag(p0_raw, bg_raw)
+                add("ROOM", idx_r, b, rank, n, bags=room_bags)
             mix["ENCOUNTER"] = self._encounters()
         elif self.cfg.meta:
             b, r, rank, n = present("MAPNODE")  # at MAP decisions only, unless map_tokens is "always"
@@ -1518,6 +1761,8 @@ class Featurizer(nn.Module):
             valid=valid if static else None,
             mix=mix,
             gauntlet=units,
+            pre_unique=pre_unique or None,
+            uniform=uniform or None,
         )
 
     # ---- symbolic view (tests, debugging) ------------------------------------------------------
@@ -1562,6 +1807,21 @@ class Featurizer(nn.Module):
                 "action": int(bags.action[i]), "summands": summands, "pos": int(bags.pos[i]),
             })
         return sorted(out, key=lambda t: t["pos"])
+
+
+_CPU_HASH_MULT = torch.randint(1, 1 << 62, (256,), generator=torch.Generator().manual_seed(0xC0FFEE)) | 1
+
+
+def _unique_rows_cpu(x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    """Exact CPU unique rows of ``x [M, K]`` (int64): 64-bit hash with collision verification."""
+    key = (x * _CPU_HASH_MULT[: x.shape[1]]).sum(1)
+    keys, inverse = torch.unique(key, return_inverse=True)
+    member = torch.empty(keys.shape[0], dtype=torch.long)
+    member.scatter_(0, inverse, torch.arange(x.shape[0], dtype=torch.long))
+    rows = x[member]
+    if not bool((rows[inverse] == x).all()):
+        rows, inverse = torch.unique(x, dim=0, return_inverse=True)
+    return rows, inverse
 
 
 def _present(exists: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:

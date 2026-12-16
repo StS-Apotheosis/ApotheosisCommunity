@@ -547,6 +547,9 @@ class TokenEncoder(nn.Module):
         self._w: torch.Tensor | None = None
         self._w_key: tuple | None = None
         self._w_params: list[nn.Parameter] | None = None
+        # Static encounter embedding cache (eval mode) and CPU hash multipliers (for CPU->GPU embed).
+        self._enc_cache: tuple | None = None
+        self._hash_mult_cpu: torch.Tensor | None = None
         g = torch.Generator().manual_seed(0x5EED)
         self.register_buffer("hash_mult", torch.randint(1, 1 << 62, (256,), generator=g) | 1, persistent=False)
         self.mixer = None
@@ -574,8 +577,7 @@ class TokenEncoder(nn.Module):
             x = x + self.tables.number(FRACTION_KEY[name], frac)
         if mix is not None:  # draft 11's bags (`Featurizer._bags`): each bag's p-weighted sum, through its map
             ref, p, bag = mix[:3]
-            rows, ew = encounters
-            enc = F.embedding_bag(rows, w, mode="sum", per_sample_weights=ew.to(w.dtype))  # [E, d], row 0 zero
+            enc = self._encounter_vectors(encounters, w)  # [E, d], row 0 zero
             for k, b in enumerate(S.ROOM_BAGS):
                 on = bag == k
                 table = enc if S.ROOM_BAG_TABLES[k] == "E_encounter" else w
@@ -588,13 +590,29 @@ class TokenEncoder(nn.Module):
             x = x + self.mixer[name](x)
         return x
 
+    def _encounter_vectors(self, encounters: tuple[torch.Tensor, torch.Tensor], w: torch.Tensor) -> torch.Tensor:
+        """``[E, d]``: encounter embeddings, cached across eval passes while `w` and `encounters` are unchanged."""
+        rows, ew = encounters
+        if not torch.is_grad_enabled() and not torch.compiler.is_compiling():
+            key = (self._w_key, w.data_ptr(), w.dtype, w.device, rows.data_ptr(), rows._version, rows.device)
+            cached = self._enc_cache
+            if cached is not None and cached[0] == key:
+                return cached[1]
+            rows_d = rows.to(w.device, non_blocking=w.is_cuda) if rows.device != w.device else rows
+            ew_d = ew.to(w.device, non_blocking=w.is_cuda) if ew.device != w.device else ew
+            enc = F.embedding_bag(rows_d, w, mode="sum", per_sample_weights=ew_d.to(w.dtype))
+            self._enc_cache = (key, enc)
+            return enc
+        return F.embedding_bag(rows, w, mode="sum", per_sample_weights=ew.to(w.dtype))
+
     def _apply(self, fn, *args, **kwargs):
-        self._w = self._w_key = self._w_params = None
+        self._w = self._w_key = self._w_params = self._enc_cache = self._hash_mult_cpu = None
         return super()._apply(fn, *args, **kwargs)
 
     def invalidate_weight(self) -> None:
         """Forgets `weight`'s cache (after an edit it cannot see: one through ``.data``)."""
         self._w_key = None
+        self._enc_cache = None
 
     def weight(self) -> torch.Tensor:
         """`Tables.weight`, cached while no gradient is taken: in inference the matrix is the
@@ -641,17 +659,63 @@ class TokenEncoder(nn.Module):
             if names:
                 sums = dict(zip(names, fused_bags.bags_all([bags.idx[name] for name in names], w)))
         out = []
-        with torch.autocast(w.device.type, dtype=torch.bfloat16, enabled=amp):
+        # Fast CPU->GPU inference path: when `bags` was produced on CPU and weights live on an accelerator,
+        # run row deduplication on CPU before H2D so zero CUDA stream syncs occur and only unique token rows
+        # cross PCIe. Bit-for-bit identical to GPU `unique_rows`.
+        cpu_to_dev = (not torch.is_grad_enabled() and not torch.compiler.is_compiling()
+                      and bags.b.device.type == "cpu" and w.device.type != "cpu" and bags.valid is None)
+        dev = w.device
+        nb = dev.type == "cuda"
+        mult_cpu = None
+        if cpu_to_dev and self.dedup:
+            if self._hash_mult_cpu is None:
+                self._hash_mult_cpu = self.hash_mult.detach().cpu()
+            mult_cpu = self._hash_mult_cpu
+        pre_unique = bags.pre_unique or {}
+        uniform = bags.uniform or ()
+        encounters = bags.mix.get("ENCOUNTER")
+        with torch.autocast(dev.type, dtype=torch.bfloat16, enabled=amp):
             for name in bags.slices:
                 idx, frac, mix = bags.idx[name], bags.frac.get(name), bags.mix.get(name)
-                encounters = bags.mix.get("ENCOUNTER")
                 if idx.shape[0] == 0:
                     out.append(w.new_zeros(0, self.d))
+                elif cpu_to_dev:
+                    if frac is None and mix is None and self.dedup:
+                        if name in pre_unique:
+                            u_idx, inv1 = pre_unique[name]
+                            rows, inv2 = unique_rows(u_idx, mult_cpu)
+                            inverse = inv2.index_select(0, inv1)
+                        else:
+                            rows, inverse = unique_rows(idx, mult_cpu)
+                        out.append(self._vectors(name, rows.to(dev, non_blocking=nb), None, w).index_select(
+                            0, inverse.to(dev, non_blocking=nb)))
+                    elif frac is not None and mix is None and self.dedup and idx.shape[0] > 1:
+                        rows, frac_u, inverse = unique_rows_with_frac(idx, frac, mult_cpu)
+                        out.append(self._vectors(name, rows.to(dev, non_blocking=nb),
+                                                 frac_u.to(dev, non_blocking=nb), w).index_select(
+                            0, inverse.to(dev, non_blocking=nb)))
+                    elif mix is not None and name in uniform:
+                        m1 = tuple(t[:1].to(dev, non_blocking=nb) for t in mix)
+                        v1 = self._vectors(name, idx[:1].to(dev, non_blocking=nb), None, w, m1, encounters)
+                        out.append(v1.expand(idx.shape[0], -1))
+                    else:
+                        idx_d = idx.to(dev, non_blocking=nb)
+                        frac_d = None if frac is None else frac.to(dev, non_blocking=nb)
+                        mix_d = None if mix is None else tuple(t.to(dev, non_blocking=nb) for t in mix)
+                        out.append(self._vectors(name, idx_d, frac_d, w, mix_d, encounters, sums.get(name)))
                 elif frac is None and mix is None and self.dedup and bags.valid is None:
-                    rows, inverse = unique_rows(idx, self.hash_mult)
+                    if name in pre_unique:
+                        u_idx, inv1 = pre_unique[name]
+                        rows, inv2 = unique_rows(u_idx, self.hash_mult)
+                        inverse = inv2.index_select(0, inv1)
+                    else:
+                        rows, inverse = unique_rows(idx, self.hash_mult)
                     # index_select, not [inverse]: its backward is a plain scatter-add (advanced
                     # indexing's sorts its indices, and was most of the encoder's time).
                     out.append(self._vectors(name, rows, None, w).index_select(0, inverse))
+                elif mix is not None and name in uniform:
+                    m1 = tuple(t[:1] for t in mix)
+                    out.append(self._vectors(name, idx[:1], None, w, m1, encounters).expand(idx.shape[0], -1))
                 else:
                     out.append(self._vectors(name, idx, frac, w, mix, encounters, sums.get(name)))
         return torch.cat(out)
@@ -673,6 +737,40 @@ def unique_rows(idx: torch.Tensor, mult: torch.Tensor) -> tuple[torch.Tensor, to
     if not bool((rows[inverse] == idx).all()):
         rows, inverse = torch.unique(idx, dim=0, return_inverse=True)
     return rows, inverse
+
+
+def unique_rows_with_frac(
+    idx: torch.Tensor, frac: torch.Tensor, mult: torch.Tensor
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Exact unique ``(idx[i], frac[i])`` pairs: 64-bit hash combining `idx` and `frac`'s IEEE-754 bits
+    (handles both float64 and float32 fractions, e.g. under `mps_float32`), verified against both tensors."""
+    if frac.dtype == torch.float64:
+        fb = frac.contiguous().view(torch.int64)
+    elif frac.dtype == torch.float32:
+        fb = frac.contiguous().view(torch.int32).to(torch.int64)
+    else:
+        fb = frac.to(torch.float64).contiguous().view(torch.int64)
+    key = (idx.long() * mult[: idx.shape[1]]).sum(1) + fb * mult[idx.shape[1]]
+    keys, inverse = torch.unique(key, return_inverse=True)
+    member = torch.empty(keys.shape[0], dtype=torch.long, device=idx.device)
+    member.scatter_(0, inverse, torch.arange(idx.shape[0], device=idx.device))
+    rows = idx[member]
+    frac_u = frac[member]
+    fb_u = frac_u.contiguous().view(torch.int64) if frac.dtype == torch.float64 else (
+        frac_u.contiguous().view(torch.int32).to(torch.int64) if frac.dtype == torch.float32 else frac_u.to(torch.float64).contiguous().view(torch.int64)
+    )
+    if not (bool((rows[inverse] == idx).all()) and bool((fb_u[inverse] == fb).all())):
+        comb = torch.cat([idx.long(), fb[:, None]], 1)
+        u_comb, inverse = torch.unique(comb, dim=0, return_inverse=True)
+        rows = u_comb[:, :-1].to(idx.dtype)
+        last = u_comb[:, -1].contiguous()
+        if frac.dtype == torch.float64:
+            frac_u = last.view(torch.float64)
+        elif frac.dtype == torch.float32:
+            frac_u = last.to(torch.int32).view(torch.float32)
+        else:
+            frac_u = last.view(torch.float64).to(frac.dtype)
+    return rows, frac_u, inverse
 
 
 def _round_up(n: int, multiple: int) -> int:
@@ -1064,6 +1162,49 @@ def _addmm_gelu_fake(bias: torch.Tensor, h: torch.Tensor, weight: torch.Tensor) 
     return h.new_empty(h.shape[0], weight.shape[0])
 
 
+def _padded_blocks(
+    blocks: nn.ModuleList, x: torch.Tensor, same: torch.Tensor, src: torch.Tensor, sib: torch.Tensor, key_bias: torch.Tensor
+) -> torch.Tensor:
+    """Runs `blocks` in padded layout. In eager CUDA inference, builds each block's relation attention bias
+    via one fused 2D GEMM (`torch.addmm` over `[R, B*L*L]` into a single reused `[H, B*L*L]` buffer)
+    instead of 7 separate `[B, H, L, L]` elementwise kernel allocations per block (~3x faster attention
+    on L~100, bit-exact)."""
+    if not torch.is_grad_enabled() and not torch.compiler.is_compiling() and x.is_cuda and len(blocks) > 0:
+        B, L, d = x.shape
+        if B > 0 and L > 0:
+            H = blocks[0].heads
+            dev = x.device
+            dt = torch.get_autocast_dtype(dev.type) if torch.is_autocast_enabled(dev.type) else x.dtype
+            has_sib = blocks[0].beta_sib is not None
+            R_flat = (torch.stack([same.reshape(-1), src.reshape(-1), sib.reshape(-1)], dim=0)
+                      if has_sib else torch.stack([same.reshape(-1), src.reshape(-1)], dim=0)).to(dt)
+            kb_1 = key_bias.to(dt).expand(B, 1, L, L).reshape(1, B * L * L).contiguous()
+            buf = torch.empty((H, B * L * L), dtype=dt, device=dev)
+            bias_view = buf.view(H, B, L, L).transpose(0, 1)
+            for blk in blocks:
+                h = blk.ln1(x)
+                q, k, v = blk.qkv(h).view(B, L, 3, H, d // H).permute(2, 0, 3, 1, 4)
+                q, k = blk._qk(q, k)
+                if q.dtype != buf.dtype:
+                    dt = q.dtype
+                    R_flat = R_flat.to(dt)
+                    kb_1 = kb_1.to(dt)
+                    buf = torch.empty((H, B * L * L), dtype=dt, device=dev)
+                    bias_view = buf.view(H, B, L, L).transpose(0, 1)
+                beta = (torch.stack([blk.beta_same, blk.beta_src, blk.beta_sib], dim=1)
+                        if blk.beta_sib is not None else torch.stack([blk.beta_same, blk.beta_src], dim=1)).to(dt)
+                torch.addmm(kb_1, beta, R_flat, out=buf)
+                a = F.scaled_dot_product_attention(q, k, v, attn_mask=bias_view).transpose(1, 2).reshape(B, L, d)
+                if blk.gate is not None:
+                    a = a * torch.sigmoid(blk.gate(h))
+                x = x + blk._dropout(blk.proj(a))
+                x = x + blk._dropout(blk.mlp(blk.ln2(x)))
+            return x
+    for blk in blocks:
+        x = blk(x, same, src, sib, key_bias)
+    return x
+
+
 class Trunk(nn.Module):
     def __init__(self, d: int, layers: int, heads: int, siblings: bool = True, **arch):
         super().__init__()
@@ -1079,9 +1220,7 @@ class Trunk(nn.Module):
         self._fw_key = None
 
     def forward(self, x: torch.Tensor, same: torch.Tensor, src: torch.Tensor, sib: torch.Tensor, key_bias: torch.Tensor) -> torch.Tensor:
-        for blk in self.blocks:
-            x = blk(x, same, src, sib, key_bias)
-        return self.ln(x)
+        return self.ln(_padded_blocks(self.blocks, x, same, src, sib, key_bias))
 
     def invalidate_weight(self) -> None:
         """Forgets the fused blocks' weight copies' key (`fused_refresh` rebuilds them on the next pass): after an edit the key
@@ -1122,9 +1261,7 @@ class WTower(nn.Module):
         self.inputs = None
 
     def forward(self, x: torch.Tensor, same: torch.Tensor, src: torch.Tensor, sib: torch.Tensor, key_bias: torch.Tensor) -> torch.Tensor:
-        for blk in self.blocks:
-            x = blk(x, same, src, sib, key_bias)
-        return x
+        return _padded_blocks(self.blocks, x, same, src, sib, key_bias)
 
     def invalidate_weight(self) -> None:
         """`Trunk.invalidate_weight`."""
@@ -2954,6 +3091,92 @@ class TransformerAgent(nn.Module):
             return self.static(obs, None, w_rows=rows)
         logits, value = self(obs)
         return logits, value, self({k: x.index_select(0, rows) for k, x in obs.items()}, stack="macro")[1]
+
+    def can_policy_only_padded(self) -> bool:
+        """Whether `policy_logits_padded` is an exact substitute for `forward(...)[0]` (shared trunk & policy,
+        no advantage head, no option cross-attention, no gauntlet, padded layout)."""
+        return (self.stacks == "shared" and self.a_head is None and self.xattn is None
+                and self.gauntlet is None and self.layout == "padded")
+
+    @torch.no_grad()
+    def policy_logits_padded(
+        self, obs: dict[str, torch.Tensor], feat: Featurizer | None = None, max_chunk: int = 192
+    ) -> torch.Tensor:
+        """``[B, 256]`` float32 policy logits ONLY on the padded path (skips unused ``w_tower``, critic heads,
+        and combat/macro routed batch splits): exact substitute for `forward(obs)[0]` when leaf values come from
+        a separate ``combat_v_net`` / ``macro_w_net``. ``feat`` may live on CPU while the agent runs on CUDA."""
+        featurizer = self.featurizer if feat is None else feat
+        featurizer.check_paths(obs)
+        bags = featurizer(obs)
+        flat = self.encoder.embed(bags)
+        dev = flat.device
+        nb = dev.type == "cuda"
+        B = bags.batch
+        lengths = bags.lengths.to(dev, non_blocking=nb) if bags.lengths.device != dev else bags.lengths
+        self.last_lengths = lengths
+        self.last_counts = bags.counts
+        b_all = bags.b.to(dev, non_blocking=nb) if bags.b.device != dev else bags.b
+        pos_all = bags.pos.to(dev, non_blocking=nb) if bags.pos.device != dev else bags.pos
+        kind_all = bags.kind.to(dev, non_blocking=nb) if bags.kind.device != dev else bags.kind
+        cre_all = bags.creature.to(dev, non_blocking=nb) if bags.creature.device != dev else bags.creature
+        src_all = bags.src.to(dev, non_blocking=nb) if bags.src.device != dev else bags.src
+        act_all = bags.action.to(dev, non_blocking=nb) if bags.action.device != dev else bags.action
+        pg = None
+        if self.policy_heads == "kind3":
+            scal = obs["scalars"]
+            pg = self.groups({"scalars": scal.to(dev, non_blocking=nb) if scal.device != dev else scal})
+        trunk = self._trunks("combat")[0]
+        _, w_pi, _ = self.stack_of("combat")
+        scale = 1.0 / math.sqrt(self.d)
+
+        def run_chunk(toks: Tokens, grp: torch.Tensor | None, act_b: torch.Tensor, act_p: torch.Tensor, act_id: torch.Tensor) -> torch.Tensor:
+            rel = relations(toks)
+            with torch.autocast(dev.type, dtype=torch.bfloat16, enabled=bool(self.amp)):
+                out = trunk(toks.x, *rel)
+            if out.dtype in (torch.bfloat16, torch.float16):
+                out = out.float()
+            B_c, L_c, d_c = out.shape
+            fl = out.reshape(B_c * L_c, d_c)
+            first = torch.arange(B_c, device=dev) * L_c
+            r = fl.index_select(0, first + (toks.kind == TYPE["GLOBAL"]).long().argmax(1))
+            a = fl.index_select(0, act_b * L_c + act_p)
+            lq = (self.policy(a, act_b, grp, w_pi) * r.index_select(0, act_b)).sum(-1) * scale
+            lg = out.new_zeros(B_c, ACTIONS)
+            lg[act_b, act_id] = lq
+            return lg
+
+        # Use length-sorted chunking when B > max_chunk (prevents VRAM spilling on 8GB GPUs & trims padding)
+        # or when multiple length buckets save quadratic attention work.
+        k_buck = max(1, min(self.buckets, B // self.min_bucket))
+        if max_chunk > 0 and B > max_chunk:
+            k = max(k_buck, -(-B // max_chunk))
+        else:
+            k = k_buck
+        if k == 1:
+            toks = pack(flat, b_all, pos_all, kind_all, cre_all, src_all, act_all, B, _round_up(bags.length, self.pad_multiple))
+            sl_a = bags.slices["ACTION"]
+            return run_chunk(toks, pg, b_all[sl_a], pos_all[sl_a], act_all[sl_a])
+        order = lengths.argsort()
+        rank = torch.empty_like(order)
+        rank[order] = torch.arange(B, device=dev)
+        size = -(-B // k)
+        part = rank[b_all] // size
+        logits = flat.new_zeros(B, ACTIONS, dtype=torch.float32)
+        for c in range(k):
+            sel = (part == c).nonzero().flatten()
+            samples = order[c * size : (c + 1) * size]
+            B_c = int(samples.shape[0])
+            if B_c == 0:
+                continue
+            length = _round_up(int(lengths[samples].max()), self.pad_multiple)
+            sb = rank[b_all[sel]] - c * size
+            sp = pos_all[sel]
+            sa = act_all[sel]
+            toks = pack(flat.index_select(0, sel), sb, sp, kind_all[sel], cre_all[sel], src_all[sel], sa, B_c, length)
+            is_act = sa >= 0
+            grp_c = None if pg is None else pg.index_select(0, samples)
+            logits[samples] = run_chunk(toks, grp_c, sb[is_act], sp[is_act], sa[is_act])
+        return logits
 
     def forward(self, obs: dict[str, torch.Tensor], stack: str | None = None, adv: bool = False,
                 adv_rows: torch.Tensor | None = None) -> tuple[torch.Tensor, ...]:

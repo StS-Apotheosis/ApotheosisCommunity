@@ -68,7 +68,9 @@ def torch_python() -> str:
     return PYTHON_WINDOWS if sys.platform == "win32" else PYTHON
 
 
-def full_job(root, torch_dir=None, recipe=None, device: str = "auto") -> dict:
+def full_job(root, torch_dir=None, recipe=None, device: str = "auto", threads: int | None = None,
+             dedup: int | None = None, amp: str | None = None, cpu_featurizer: bool | None = None,
+             combat_transposition: bool | None = None, combat_staged: str | None = None) -> dict:
     """The job keys of ``--search full`` (`from_job` reads them): the policy's checkpoint, the recipe file and the three
     network paths, from ``torch_dir`` (default `TORCH_DIR` under ``root``) and ``recipe`` (default the directory's
     `RECIPE`). Raises ValueError naming whatever is missing and where it comes from."""
@@ -79,15 +81,32 @@ def full_job(root, torch_dir=None, recipe=None, device: str = "auto") -> dict:
     if missing:
         raise ValueError(f"--search full needs {', '.join(missing)}: download pi3c10.pt, Wp3c10.pt and vp_c10.pt "
                          f"from the repository's Releases page into {d} (README.md, 'Playing with the search')")
-    return {"search": "full", "search_ckpt": str(d / FILES["ckpt"]), "search_recipe": str(rec), "search_device": device,
-            "search_nets": {k: str(d / FILES[k]) for k in ("combat_v_net", "combat_w_net", "macro_w_net")}}
+    out = {"search": "full", "search_ckpt": str(d / FILES["ckpt"]), "search_recipe": str(rec), "search_device": device,
+           "search_nets": {k: str(d / FILES[k]) for k in ("combat_v_net", "combat_w_net", "macro_w_net")}}
+    if threads is not None:
+        out["search_threads"] = int(threads)
+    if dedup is not None:
+        out["search_dedup"] = int(dedup)
+    if amp is not None:
+        out["search_amp"] = str(amp)
+    if cpu_featurizer is not None:
+        out["search_cpu_featurizer"] = bool(cpu_featurizer)
+    if combat_transposition is not None:
+        out["search_combat_transposition"] = bool(combat_transposition)
+    if combat_staged is not None:
+        out["search_combat_staged"] = str(combat_staged)
+    return out
 
 
 def from_job(job: dict, cfg: dict, log=None) -> "TorchPlayer":
     """The player of a job with ``search`` ``"full"`` (`full_job`'s keys) on the shadow's env config."""
     return TorchPlayer(job["search_ckpt"], load_recipe(job["search_recipe"], job.get("search_nets")), cfg,
-                       seed=int(job.get("search_seed", 0) or 0), device=job.get("search_device") or "auto", log=log,
-                       trace=job.get("search_trace"))
+                       seed=int(job.get("search_seed", 0) or 0), device=job.get("search_device") or "auto",
+                       threads=job.get("search_threads"), dedup=job.get("search_dedup", 2),
+                       amp=job.get("search_amp", "fp32"), cpu_featurizer=job.get("search_cpu_featurizer"),
+                       combat_transposition=bool(job.get("search_combat_transposition", False)),
+                       combat_hard_staged=job.get("search_combat_staged"),
+                       log=log, trace=job.get("search_trace"))
 
 
 def stream_seeds(seed: int, decision: int, n: int) -> list[int]:
@@ -155,8 +174,11 @@ class TorchPlayer:
     policy's torch checkpoint; ``recipe``: the search settings laid over the checkpoint's own (`load_recipe`); ``cfg``:
     the shadow's env config; ``seed``: ``--search-seed``."""
 
-    def __init__(self, ckpt: str, recipe: dict, cfg: dict, seed: int = 0, device: str = "auto", threads: int = 2, log=None,
-                 torch_threads: int | None = None, trace=None):
+    def __init__(self, ckpt: str, recipe: dict, cfg: dict, seed: int = 0, device: str = "auto", threads: int | None = None,
+                 log=None, torch_threads: int | None = None, trace=None, dedup: int = 2, amp: str = "fp32",
+                 cpu_featurizer: bool | None = None, combat_transposition: bool = False,
+                 combat_hard_staged: dict | str | None = None):
+        import os
         import torch
 
         from sts_env import VecEnv
@@ -164,26 +186,36 @@ class TorchPlayer:
         from sts_train.eval import load_checkpoint, search_kw_refusal
         from sts_train.search import Lookahead
 
+        if amp not in ("fp32", "bf16"):
+            raise ValueError(f"search amp must be 'fp32' or 'bf16', not {amp!r}")
+        if dedup not in (0, 1, 2):
+            raise ValueError(f"search dedup must be 0, 1, or 2, not {dedup!r}")
+        if threads is None:
+            threads = max(2, min(8, os.cpu_count() or 2))
         self.log = log or (lambda m: None)
         self.seed = int(seed)
         # ``trace`` (a path; None: none): one JSON line per decision as it is taken (its index, kind, seconds, whether it
         # was searched and changed): a slow run's times can be read while it plays.
         self.trace = open(trace, "a", buffering=1) if trace else None
         self.device = torch.device(pick_device(device))
+        use_bf16 = amp == "bf16" and self.device.type == "cuda"
         torch.backends.cuda.matmul.allow_tf32 = False
         torch.backends.cudnn.allow_tf32 = False
         torch.set_float32_matmul_precision("highest")
         if torch_threads:
             torch.set_num_threads(int(torch_threads))
+        elif self.device.type == "cuda":
+            # Keep PyTorch CPU thread count modest so tiny CPU featurizer ops avoid OpenMP barrier contention.
+            torch.set_num_threads(min(4, max(1, os.cpu_count() or 1)))
         if self.device.type == "mps":
             mps_float32()
         self.agent, self.tables, _, ck = load_checkpoint(str(ckpt), self.device)
         if hasattr(self.agent, "amp"):
-            self.agent.amp = False
+            self.agent.amp = bool(use_bf16)
         self.agent.eval()
         kw = search_kw_with(ck.get("args", {}), override=dict(recipe))
-        kw["amp_leaf"] = False  # float32 leaves on every device (module docs)
-        kw["dedup"] = 0
+        kw["amp_leaf"] = bool(use_bf16)
+        kw["dedup"] = int(dedup)
         why = search_kw_refusal(kw)
         if why:
             raise ValueError(f"the search settings are refused: {why}")
@@ -192,7 +224,22 @@ class TorchPlayer:
         self.schema = self.env.schema()
         self.ring = self.env.alloc_ring(2)
         self.env.reset(0)
-        self.la = Lookahead(self.env, self.agent, self.tables, self.device, pin=self.device.type == "cuda", **kw)
+        # Pre-load path-valued W/V networks eager so play-time search stays strictly eager on every
+        # device (module docs: no torch.compile) and never triggers Inductor/Triton compilation
+        # (which crashes with TritonMissing on Windows CUDA). `self.kw` keeps the string paths.
+        from sts_train import wnet
+
+        la_kw = dict(kw)
+        for net_key in ("macro_w_net", "combat_v_net", "combat_w_net"):
+            val = la_kw.get(net_key)
+            if isinstance(val, (str, os.PathLike)):
+                la_kw[net_key] = wnet.cached(os.fspath(val), self.schema, self.device, self.env, compiled=False)
+        # Default CPU featurizer on CUDA eager path: avoids GPU aten::nonzero and unique_rows stream syncs
+        # with bit-for-bit identical outputs.
+        la_kw["cpu_featurizer"] = (self.device.type == "cuda") if cpu_featurizer is None else bool(cpu_featurizer)
+        la_kw["combat_transposition"] = bool(combat_transposition)
+        la_kw["combat_hard_staged"] = combat_hard_staged
+        self.la = Lookahead(self.env, self.agent, self.tables, self.device, pin=self.device.type == "cuda", **la_kw)
         if self.la.exit_snap is not None or self.la.charges is not None:
             raise ValueError("the combat exit term and the combat charges read trackers of every step of the episode, which "
                              "this backend does not rebuild at a decision: a recipe with combat_exit 'w' and no charges")
