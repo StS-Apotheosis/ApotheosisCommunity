@@ -58,10 +58,14 @@ class WNet(nn.Module):
         self.source = source
 
     @torch.no_grad()
-    def forward(self, obs: dict[str, torch.Tensor]) -> torch.Tensor:
+    def forward(self, obs: dict[str, torch.Tensor], feat=None) -> torch.Tensor:
         agent = self.agent
-        kind = agent.kinds(obs) if agent.value_heads == "kind" else None
-        return agent._critic(agent.w, tower_rep(agent, obs), kind).float()
+        rep = tower_rep(agent, obs, feat=feat)
+        kind = None
+        if agent.value_heads == "kind":
+            scal = obs["scalars"]
+            kind = agent.kinds({"scalars": scal.to(rep.device, non_blocking=rep.is_cuda) if scal.device != rep.device else scal})
+        return agent._critic(agent.w, rep, kind).float()
 
 
 class ScaledW:
@@ -126,31 +130,40 @@ def tower_value(agent, trunk, tower, t) -> torch.Tensor:
     return tw.reshape(B * L, d).index_select(0, torch.arange(B, device=tw.device) * L + pos)
 
 
-def tower_rep(agent, obs: dict[str, torch.Tensor]) -> torch.Tensor:
+def tower_rep(agent, obs: dict[str, torch.Tensor], feat=None) -> torch.Tensor:
     """``[B, d]``: `TransformerAgent.forward`'s padded path (the featurizer, the encoder's embedding, the length buckets,
-    `pack`) to the W tower's readout (`tower_value`). (Ported from ``wfit2.tower_rep``, less its gradient switches.)"""
+    `pack`) to the W tower's readout (`tower_value`). (Ported from ``wfit2.tower_rep``, less its gradient switches.)
+    ``feat``: optional CPU featurizer when ``obs`` is on CPU and ``agent`` runs on CUDA."""
     from .encoding.model import _round_up, pack
 
     trunk = agent._trunks("macro")[0]
     tower = agent._tower("macro")
-    bags = agent.featurizer(obs)
+    bags = (agent.featurizer if feat is None else feat)(obs)
     flat = agent.encoder.embed(bags)
+    dev = flat.device
+    nb = dev.type == "cuda"
     B = bags.batch
-    meta = (bags.kind, bags.creature, bags.src, bags.action)
+    b_all = bags.b.to(dev, non_blocking=nb) if bags.b.device != dev else bags.b
+    pos_all = bags.pos.to(dev, non_blocking=nb) if bags.pos.device != dev else bags.pos
+    lengths = bags.lengths.to(dev, non_blocking=nb) if bags.lengths.device != dev else bags.lengths
+    meta = tuple(m.to(dev, non_blocking=nb) if m.device != dev else m
+                 for m in (bags.kind, bags.creature, bags.src, bags.action))
     k = max(1, min(agent.buckets, B // agent.min_bucket))
+    if B > 192 and not getattr(agent, "compiled", False):
+        k = max(k, -(-B // 192))
     if k == 1:
-        return tower_value(agent, trunk, tower, pack(flat, bags.b, bags.pos, *meta, B, _round_up(bags.length, agent.pad_multiple)))
-    order = bags.lengths.argsort()
+        return tower_value(agent, trunk, tower, pack(flat, b_all, pos_all, *meta, B, _round_up(bags.length, agent.pad_multiple)))
+    order = lengths.argsort()
     rank = torch.empty_like(order)
     rank[order] = torch.arange(B, device=order.device)
     size = -(-B // k)
-    part = rank[bags.b] // size
+    part = rank[b_all] // size
     rep = flat.new_zeros(B, agent.d, dtype=torch.float32)
     for c in range(k):
         sel = (part == c).nonzero().flatten()
         samples = order[c * size: (c + 1) * size]
-        length = _round_up(int(bags.lengths[samples].max()), agent.pad_multiple)
-        toks = pack(flat.index_select(0, sel), rank[bags.b[sel]] - c * size, bags.pos[sel], *(m[sel] for m in meta), samples.shape[0], length)
+        length = _round_up(int(lengths[samples].max()), agent.pad_multiple)
+        toks = pack(flat.index_select(0, sel), rank[b_all[sel]] - c * size, pos_all[sel], *(m[sel] for m in meta), samples.shape[0], length)
         rep[samples] = tower_value(agent, trunk, tower, toks)
     return rep
 
