@@ -2866,6 +2866,7 @@ class Lookahead:
         combat_exit_w_scale: float | None = None,
         v_rows: str = "all",
         w_rows: str = "all",
+        cpu_featurizer: bool = False,
     ):
         # The settings as given (every keyword; the expert search and the staged search's later stages are built from them:
         # `Expert`, `Staged`).
@@ -3382,7 +3383,7 @@ class Lookahead:
                 # (under the one pass per call on CUDA: its trunk and tower compiled, `wnet.load_wnet`'s ``compiled``: the same
                 # logits to float32 rounding, the class of the per-call pass itself; a pass per wave keeps the eager network of before)
                 net = wnet.cached(os.fspath(net), self.schema, self.device, env,
-                                  compiled=macro_w_net_pass == "call" and torch.device(self.device).type == "cuda")
+                                  compiled=macro_w_net_pass == "call" and wnet.can_compile(self.device))
             self.macro_w_net = net
             self._w_names = list(getattr(net, "tables", None) or self.names)
             if [t for t in self._w_names if t not in held]:
@@ -3567,11 +3568,19 @@ class Lookahead:
         mod = getattr(agent, "_orig_mod", agent)
         runner = getattr(mod, "static", None)
         first = list(runner.names) if runner is not None else []
+        # Fast eager host-side option (`sts_bridge.search_torch`): CPU featurizer on CUDA eager passes
+        # (eliminates GPU aten::nonzero / unique_rows syncs; bit-exact).
+        self.cpu_featurizer = bool(cpu_featurizer)
         # The env's derived tables (schema 1.23: `counts` and `hashes`) ride along the agent's tables into every
         # leaf pass's host batch when the runner reads a pass's sizes and groups from them (``--search-sizes env``;
-        # `graphs.StaticRunner.wants_env_sizes`); the pinned CUDA path alone takes host batches.
+        # `graphs.StaticRunner.wants_env_sizes`) OR when eager host-side row dedup (`dedup > 0`) uses `row_sizes`.
+        has_env_aux = all(n in self.schema.obs_tables for n in ("counts", "hashes"))
         aux = list(runner.aux_names) if runner is not None and self.pin and getattr(mod, "layout", "") == "jagged" \
             and runner.wants_env_sizes() and all(n in self.schema.obs_tables for n in runner.aux_names) else []
+        if not aux and self.dedup > 0 and has_env_aux:
+            aux = ["counts", "hashes"]
+        self._dedup_table_idx = ([self.schema.obs_tables.index(n) for n in self.names if n in self.schema.obs_tables]
+                                 if has_env_aux else [])
         self._leaf_names = list(dict.fromkeys(self.names + aux))
         self._order = list(dict.fromkeys(first + aux + self.names + list(self.schema.obs_tables) + list(self.schema.ring_tables)))
         self._blocks: dict[int, _Block] = {}
@@ -3706,7 +3715,7 @@ class Lookahead:
             if isinstance(net, (str, os.PathLike)):
                 from . import wnet
 
-                return wnet.cached(os.fspath(net), self.schema, self.device, self.env, compiled=torch.device(self.device).type == "cuda")
+                return wnet.cached(os.fspath(net), self.schema, self.device, self.env, compiled=wnet.can_compile(self.device))
             return net
 
         self.combat_v_net, self.combat_w_net, self.combat_rerolls = load(v_net), load(w_net), int(n)
@@ -4063,6 +4072,17 @@ class Lookahead:
         # macro reward; a combat wave's leaf that left combat is weighed by c_w (`_resolve`).
         macro_wave = self.chains == "semi" and wave[0] == "macro"
         stack = getattr(self, "macro_stack", "macro") if macro_wave else None  # (None with the W tower: __init__)
+        # When separate W/V networks replace the policy's own values on every leaf of a wave (win-probability
+        # mode or macro_w_net without waypoint logging), a padded shared-stack policy only needs logits: skip
+        # unused w_tower, critic heads, and combat/macro routed batch splits.
+        mod = getattr(self.agent, "_orig_mod", self.agent)
+        policy_only = (
+            getattr(mod, "can_policy_only_padded", lambda: False)()
+            and ((not macro_wave and self.combat_v_net is not None)
+                 or (macro_wave and self.macro_w_net is not None and not self.macro_wp_log))
+        )
+        if policy_only:
+            stack = "policy_only"
         rule = self.macro_rule if macro_wave else self.rule
         ids, logits, v, masks = [], [], [], []
         spans = [(lo, min(k, lo + step)) for lo in range(0, k, step)]
@@ -4303,20 +4323,32 @@ class Lookahead:
         network's tables (``_cv_names``) into its own store (``_cv_store``: a combat line set's turn-boundary closes)."""
         store = (self._cv_store if combat_v else self._w_store).setdefault(g, {"n": 0, "tables": []})
         store["tables"].append({name: block[name][:k][rows] for name in (self._cv_names if combat_v else self._w_names)})  # (fancy indexing: copies)
+        if "hashes" in block and "counts" in block:
+            store.setdefault("hashes", []).append(block["hashes"][:k][rows])
+            store.setdefault("counts", []).append(block["counts"][:k][rows])
         base = store["n"]
         store["n"] = base + len(rows)
         return base
 
+    @staticmethod
+    def _cpu_feat_of(agent):
+        """Cached CPU copy of ``agent.featurizer`` (for eager CUDA passes with `cpu_featurizer=True`)."""
+        feat = getattr(agent, "_cpu_featurizer_cache", None)
+        if feat is None:
+            from copy import deepcopy
+
+            feat = deepcopy(agent.featurizer).to("cpu").eval()
+            agent._cpu_featurizer_cache = feat
+        return feat
+
     def _w_net_call(self, g: int = 0, combat_v: bool = False) -> np.ndarray:
         """``macro_w_net_pass="call"``: the W network's win logits of every row line set ``g`` stored (`_w_store_add`), in the
         order stored, float32 on the host, and the store emptied. The rows' identical copies are evaluated once
-        (`graphs.row_groups` over at most `W_NET_CALL_ROWS` rows at a time, its groups verified cell for cell: a block
-        whose check fails runs every row), the distinct rows in passes of at most `W_NET_ROWS`; ``_w_distinct`` counts the
-        rows run. It waits for the GPU once per block (the distinct count, which sizes the passes) and once for the logits.
+        (`sts_env._native.row_sizes` on the host when `hashes` are stored, else `graphs.row_groups` on the device),
+        the distinct rows in passes of at most `W_NET_ROWS`; ``_w_distinct`` counts the rows run.
         ``combat_v`` (the win-probability mode of the combat search): the same pass of the V network (``combat_v_net``) over
         its own store (``_cv_store``), ``_cv_distinct`` the rows run. ``_w_ran[g]`` (the W network's passes alone) is the
-        rows **this call** ran: line set ``g``'s own count, where ``_w_distinct`` sums every set's since its last reset (the
-        rerolls' walks of two combat line sets interleave on one helper `Lookahead`: `_reroll_gen`)."""
+        rows **this call** ran: line set ``g``'s own count, where ``_w_distinct`` sums every set's since its last reset."""
         from .encoding.graphs import group_index, row_groups
 
         store = (self._cv_store if combat_v else self._w_store).pop(g, None)
@@ -4325,28 +4357,72 @@ class Lookahead:
         net, what = (self.combat_v_net, "combat_v_net") if combat_v else (self.macro_w_net, "macro_w_net")
         parts, names = store["tables"], self._cv_names if combat_v else self._w_names
         tabs = {name: parts[0][name] if len(parts) == 1 else np.concatenate([p[name] for p in parts]) for name in names}
+        has_host_dedup = ("hashes" in store and "counts" in store and "scalars" in tabs
+                          and all(n in self.schema.obs_tables for n in names))
+        h_all = (store["hashes"][0] if len(store["hashes"]) == 1 else np.concatenate(store["hashes"])) if has_host_dedup else None
+        c_all = (store["counts"][0] if len(store["counts"]) == 1 else np.concatenate(store["counts"])) if has_host_dedup else None
+        t_idx = [self.schema.obs_tables.index(n) for n in names] if has_host_dedup else None
+        from .wnet import WNet
+        use_cpu_feat = self.cpu_featurizer and isinstance(net, WNet) and torch.device(self.device).type != "cpu"
+        w_feat_cpu = self._cpu_feat_of(net.agent) if use_cpu_feat else None
         out, ran = [], 0
         with torch.no_grad():
             for lo in range(0, store["n"], W_NET_CALL_ROWS):
-                obs = {}
-                for name in names:
-                    t = torch.from_numpy(np.ascontiguousarray(tabs[name][lo:lo + W_NET_CALL_ROWS]))
-                    obs[name] = (t.pin_memory() if self.pin else t).to(self.device, non_blocking=self.pin)
-                B = obs[names[0]].shape[0]
-                rep, is_rep, n, ok = row_groups(obs, names)
-                n, ok = torch.stack([n, ok.to(torch.long)]).tolist()  # (a wait: the distinct count sizes the passes)
+                hi = min(store["n"], lo + W_NET_CALL_ROWS)
+                B = hi - lo
                 inv = None
-                if ok and n < B:
-                    sel, inv = group_index(rep, is_rep, n)
-                    obs = {name: x.index_select(0, sel) for name, x in obs.items()}
-                run = n if inv is not None else B
+                if has_host_dedup and B > 1:
+                    from sts_env._native import row_sizes
+
+                    rs = row_sizes(
+                        np.ascontiguousarray(c_all[lo:hi]),
+                        np.ascontiguousarray(h_all[lo:hi]),
+                        np.ascontiguousarray(tabs["scalars"][lo:hi]),
+                        [], t_idx, [], 0, [], 0, 1, False, True, 0,
+                    )
+                    n = int(rs["distinct"])
+                    if bool(rs["ok"]) and n < B:
+                        sel_np = rs["order"][:n]
+                        inv = torch.from_numpy(rs["inv"]).to(self.device, non_blocking=self.pin)
+                        sub_tabs = {name: np.ascontiguousarray(tabs[name][lo:hi][sel_np]) for name in names}
+                    else:
+                        sub_tabs = {name: np.ascontiguousarray(tabs[name][lo:hi]) for name in names}
+                    run = n if inv is not None else B
+                    obs_src = {name: torch.from_numpy(sub_tabs[name]) for name in names}
+                    if not use_cpu_feat:
+                        obs_src = {name: (t.pin_memory() if self.pin else t).to(self.device, non_blocking=self.pin)
+                                   for name, t in obs_src.items()}
+                else:
+                    obs_src = {}
+                    for name in names:
+                        t = torch.from_numpy(np.ascontiguousarray(tabs[name][lo:hi]))
+                        obs_src[name] = (t.pin_memory() if self.pin else t).to(self.device, non_blocking=self.pin)
+                    rep, is_rep, n, ok = row_groups(obs_src, names)
+                    n, ok = torch.stack([n, ok.to(torch.long)]).tolist()
+                    if ok and n < B:
+                        sel, inv = group_index(rep, is_rep, n)
+                        obs_src = {name: x.index_select(0, sel) for name, x in obs_src.items()}
+                    run = n if inv is not None else B
+                    if use_cpu_feat:
+                        obs_src = {name: x.cpu() for name, x in obs_src.items()}
                 ran += run
                 if combat_v:
                     self._cv_distinct += run
                 else:
                     self._w_distinct += run
-                z = [net({name: x[a:a + W_NET_ROWS] for name, x in obs.items()}).float().reshape(-1)
-                     for a in range(0, run, W_NET_ROWS)]
+                old_w_amp = getattr(net.agent, "amp", False) if isinstance(net, WNet) else None
+                if old_w_amp is not None and self.amp_leaf:
+                    net.agent.amp = True
+                try:
+                    if use_cpu_feat:
+                        z = [net({name: x[a:a + W_NET_ROWS] for name, x in obs_src.items()}, feat=w_feat_cpu).float().reshape(-1)
+                             for a in range(0, run, W_NET_ROWS)]
+                    else:
+                        z = [net({name: x[a:a + W_NET_ROWS] for name, x in obs_src.items()}).float().reshape(-1)
+                             for a in range(0, run, W_NET_ROWS)]
+                finally:
+                    if old_w_amp is not None:
+                        net.agent.amp = old_w_amp
                 z = z[0] if len(z) == 1 else torch.cat(z)
                 if z.shape[0] != run:
                     raise RuntimeError(f"{what} returned {tuple(z.shape)} logits for {run} rows: it must give one per row")
@@ -4816,9 +4892,65 @@ class Lookahead:
                     return runner.from_host(host, rows, stack)
                 finally:
                     mod.amp = old
+            # Fast eager/padded host path: deduplicate rows on CPU using the env's Rust `hashes` table
+            # (`sts_env._native.row_sizes`: zero GPU sync, zero duplicate H2D/featurizer work) and run
+            # policy-only passes with optional CPU featurizer when separate W/V nets replace leaf values.
+            B = int(host["mask"].shape[0])
+            policy_only = stack == "policy_only"
+            use_host_dedup = (rows == "dedup" and B >= DEDUP_MIN_ROWS and "hashes" in host and "counts" in host
+                              and "scalars" in host and len(self._dedup_table_idx) == len(self.names)
+                              and self.prof is None)
+            inv_dev = None
+            sel_cpu = None
+            if use_host_dedup:
+                from sts_env._native import row_sizes
+
+                rs = row_sizes(
+                    np.ascontiguousarray(host["counts"].numpy()),
+                    np.ascontiguousarray(host["hashes"].numpy()),
+                    np.ascontiguousarray(host["scalars"].numpy()),
+                    [], self._dedup_table_idx, [], 0, [], 0, 1, False, True, 0,
+                )
+                n_dist = int(rs["distinct"])
+                if bool(rs["ok"]) and n_dist < B:
+                    sel_cpu = torch.from_numpy(rs["order"][:n_dist])
+                    inv_dev = torch.from_numpy(rs["inv"]).to(self.device, non_blocking=self.pin)
+
+            if policy_only and self.prof is None:
+                mask_dev = host["mask"].to(self.device, non_blocking=self.pin)
+                use_cpu_feat = self.cpu_featurizer and torch.device(self.device).type != "cpu"
+                if use_cpu_feat:
+                    obs_in = ({name: host[name].index_select(0, sel_cpu) for name in self.names}
+                              if sel_cpu is not None else {name: host[name] for name in self.names})
+                    feat_cpu = self._cpu_feat_of(mod)
+                else:
+                    obs_in = ({name: host[name].index_select(0, sel_cpu).to(self.device, non_blocking=self.pin) for name in self.names}
+                              if sel_cpu is not None else {name: host[name].to(self.device, non_blocking=self.pin) for name in self.names})
+                    feat_cpu = None
+                old_amp = getattr(mod, "amp", False)
+                if self.amp_leaf and hasattr(mod, "amp"):
+                    mod.amp = True
+                try:
+                    logits = mod.policy_logits_padded(obs_in, feat=feat_cpu)
+                finally:
+                    if hasattr(mod, "amp"):
+                        mod.amp = old_amp
+                if inv_dev is not None:
+                    logits = logits.index_select(0, inv_dev)
+                v = logits.new_zeros(B, dtype=torch.float32)
+                return logits, v, mask_dev
+
+            if policy_only:
+                stack = "combat"
+            if inv_dev is not None:
+                mask_dev = host["mask"].to(self.device, non_blocking=self.pin)
+                obs_u = {name: host[name].index_select(0, sel_cpu).to(self.device, non_blocking=self.pin) for name in self.names}
+                logits, v = self._leaf_forward(obs_u, stack)
+                return logits.index_select(0, inv_dev), v.index_select(0, inv_dev), mask_dev
+
             # The agent's tables alone: the env's derived tables (`_leaf_names`) are the runner's host path's.
             obs = {name: t.to(self.device, non_blocking=self.pin) for name, t in host.items() if name in self.names}
-            if rows is None and self.prof is None:
+            if (rows is None or use_host_dedup) and self.prof is None:
                 logits, v = self._leaf_forward(obs, stack)
                 return logits, v, obs["mask"]
             return self._leaf_forward_rows(obs, rows, stack)

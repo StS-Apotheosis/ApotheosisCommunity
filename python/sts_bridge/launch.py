@@ -461,7 +461,9 @@ def search_job(model: str, args) -> dict:
         from .search_torch import full_job, torch_python
 
         root = gamedir.repo_root()
-        out = {**full_job(root, args.search_torch_dir, args.search_recipe, args.search_device), "search_seed": args.search_seed,
+        out = {**full_job(root, args.search_torch_dir, args.search_recipe, args.search_device,
+                          threads=args.search_threads, dedup=args.search_dedup, amp=args.search_amp),
+               "search_seed": args.search_seed,
                "search_python": str(Path(args.search_python).absolute() if args.search_python else root / torch_python())}
         # The search plays its own torch checkpoint (pi3c10's): the shadow, the taker and the HUD read --model's export,
         # so another --model would pair a network with the observations of another.
@@ -857,6 +859,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                          "in the checkout, .venv-torch\\Scripts\\python.exe on Windows: its own environment, never the "
                          "main .venv)")
     ap.add_argument("--search-device", default="auto", help="--search full: auto (cuda, else mps, else cpu), or a torch device")
+    ap.add_argument("--search-threads", type=int, default=None, help="--search full: VecEnv Rust pool worker threads (default auto: min(8, cpu_count))")
+    ap.add_argument("--search-dedup", type=int, choices=(0, 1, 2), default=2, help="--search full: exact Rust hash row dedup (0 off, 1 macro, 2 all; default 2)")
+    ap.add_argument("--search-amp", choices=("fp32", "bf16"), default="fp32", help="--search full: precision (fp32 exact default, or bf16 opt-in on CUDA)")
     ap.add_argument("--predict", action=argparse.BooleanOptionalAction, default=None,
                     help="the simulator's prediction of the run before the game starts, compared with the real run at "
                          "its end (default: off; it plays the whole run in the simulator first, and with the search it "
