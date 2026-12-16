@@ -2867,6 +2867,8 @@ class Lookahead:
         v_rows: str = "all",
         w_rows: str = "all",
         cpu_featurizer: bool = False,
+        combat_transposition: bool = False,
+        combat_hard_staged: dict | str | None = None,
     ):
         # The settings as given (every keyword; the expert search and the staged search's later stages are built from them:
         # `Expert`, `Staged`).
@@ -3568,16 +3570,24 @@ class Lookahead:
         mod = getattr(agent, "_orig_mod", agent)
         runner = getattr(mod, "static", None)
         first = list(runner.names) if runner is not None else []
-        # Fast eager host-side option (`sts_bridge.search_torch`): CPU featurizer on CUDA eager passes
-        # (eliminates GPU aten::nonzero / unique_rows syncs; bit-exact).
+        # Fast eager host-side options (`sts_bridge.search_torch`): CPU featurizer on CUDA eager passes
+        # (eliminates GPU aten::nonzero / unique_rows syncs; bit-exact), within-world combat transposition
+        # aliasing, and paired-world staged elimination for `combat_hard`.
         self.cpu_featurizer = bool(cpu_featurizer)
+        self.combat_transposition = bool(combat_transposition)
+        self.combat_hard_staged = self._parse_combat_hard_staged(combat_hard_staged)
+        if self.combat_hard_staged is not None:
+            self._needs_logits = True
+        self._all_hash_tables = (list(range(min(17, self.schema["hashes"].shape[0])))
+                                 if "hashes" in self.schema.obs_tables else [])
         # The env's derived tables (schema 1.23: `counts` and `hashes`) ride along the agent's tables into every
         # leaf pass's host batch when the runner reads a pass's sizes and groups from them (``--search-sizes env``;
-        # `graphs.StaticRunner.wants_env_sizes`) OR when eager host-side row dedup (`dedup > 0`) uses `row_sizes`.
+        # `graphs.StaticRunner.wants_env_sizes`) OR when eager host-side row dedup (`dedup > 0`) or combat
+        # transposition aliasing uses `hashes`.
         has_env_aux = all(n in self.schema.obs_tables for n in ("counts", "hashes"))
         aux = list(runner.aux_names) if runner is not None and self.pin and getattr(mod, "layout", "") == "jagged" \
             and runner.wants_env_sizes() and all(n in self.schema.obs_tables for n in runner.aux_names) else []
-        if not aux and self.dedup > 0 and has_env_aux:
+        if not aux and (self.dedup > 0 or self.combat_transposition) and has_env_aux:
             aux = ["counts", "hashes"]
         self._dedup_table_idx = ([self.schema.obs_tables.index(n) for n in self.names if n in self.schema.obs_tables]
                                  if has_env_aux else [])
@@ -3647,6 +3657,32 @@ class Lookahead:
             if self.macro_kinds is None:
                 raise ValueError("macro_staged stages the out-of-combat roots' search: kinds names no out-of-combat kind")
             self.staged = Staged(self, staged)
+
+    @staticmethod
+    def _parse_combat_hard_staged(spec: dict | str | None) -> dict | None:
+        """Paired-world successive-elimination staged screening for `combat_hard` under `combat_v_net`.
+        Presets:
+          - 'speed':    K1=12 -> SE-screen -> K2=52 (turns=3, c=2.0, margin=0.015)
+          - 'strength': K1=12 -> SE-screen -> K2=96 (turns=3, c=2.2, margin=0.015)
+          - 'deep4':    K1=12 -> SE-screen -> K2=52 (turns=4, c=2.0, margin=0.015)
+        """
+        if spec is None or spec is False or spec == "" or spec == "off":
+            return None
+        presets = {
+            "speed": {"k1": 12, "k2": 52, "turns2": 0, "c": 2.0, "margin": 0.015, "se_floor": 0.005},
+            "strength": {"k1": 12, "k2": 96, "turns2": 0, "c": 2.2, "margin": 0.015, "se_floor": 0.005},
+            "deep4": {"k1": 12, "k2": 52, "turns2": 4, "c": 2.0, "margin": 0.015, "se_floor": 0.005},
+        }
+        if isinstance(spec, str):
+            key = spec.strip().lower()
+            if key not in presets:
+                raise ValueError(f"combat_hard_staged must be one of {sorted(presets)} or a dict, not {spec!r}")
+            return dict(presets[key])
+        if isinstance(spec, dict):
+            base = dict(presets["speed"])
+            base.update(spec)
+            return base
+        raise ValueError(f"combat_hard_staged must be a preset name, dict, or None, not {spec!r}")
 
     def _combat_v_setup(self, v_net, w_net, rerolls, held: set, hard: dict | None, expert, macro_async: bool, macro_beta) -> None:
         """`__init__`'s part for the win-probability mode of the combat search (``combat_v_net``; module docs of that name):
@@ -3744,7 +3780,8 @@ class Lookahead:
                 "expert": None, "macro_async": False, "macro_delta": 0.0, "macro_act_temp": None,
                 "macro_wp_log": False, "macro_wp_sink": None, "macro_wp_tables": None, "macro_wp_obs_base": 0,
                 "macro_ceiling": max(int(s["macro_ceiling"]), AHEAD_CEILING),
-                "combat_hard": None, "combat_exit": "w", "combat_charges": "", "exit_snapshots": None, "charges": None,
+                "combat_hard": None, "combat_hard_staged": None, "combat_transposition": False,
+                "combat_exit": "w", "combat_charges": "", "exit_snapshots": None, "charges": None,
                 "combat_exit_w_net": None, "combat_exit_w_scale": None})
         except ValueError as e:
             raise ValueError(f"{mode}: the rerolls' walker (a Lookahead of these settings under the one room close) refuses them: "
@@ -5082,6 +5119,40 @@ class Lookahead:
         if self.combat_v_net is not None:
             pv = self._pw_begin(g, par, act, root_turn, root_ids, root_det, P + COMBAT_V_EXTRA_PLIES)
             self._pw_close(pv, g, w1, np.flatnonzero(~open_), np.arange(len(par)), 0)
+        # Within-world combat transposition aliasing: two open lines from the SAME determinized root slot (`root_ids`)
+        # that reach identical public observations (`hashes` across all 17 tables) AND identical hidden world digest
+        # (`pool_world_sig[:, 0]`, covering all 13 RNG streams + draw pile order + pools) are aliased to the first line,
+        # stopping the duplicate immediately and copying the representative's final win probability at line close.
+        use_transp = (self.combat_transposition and pv is not None and root_ids is not None
+                      and bool(self._all_hash_tables) and bool(getattr(self.env, "world_sig_fields", None)))
+        alias_of = np.full(len(par), -1, dtype=np.int64) if use_transp else None
+        transp_saved = 0
+
+        def _alias_open(wave_d: dict, line_ids: np.ndarray) -> None:
+            nonlocal transp_saved
+            open_rows = np.flatnonzero(open_[line_ids])
+            if len(open_rows) < 2:
+                return
+            from .encoding.envsizes import row_keys
+
+            blk_h = self._blocks[g].np["hashes"][open_rows]
+            h_obs = row_keys(blk_h, self._all_hash_tables)
+            wsig = self.env.pool_world_sig(wave_d["ids"][open_rows])[:, 0]
+            rids = root_ids[line_ids[open_rows]]
+            seen_t: dict[tuple[int, int, int], int] = {}
+            for i in range(len(open_rows)):
+                key = (int(rids[i]), int(h_obs[i]), int(wsig[i]))
+                li = int(line_ids[open_rows[i]])
+                rep = seen_t.get(key)
+                if rep is None:
+                    seen_t[key] = li
+                else:
+                    alias_of[li] = rep
+                    open_[li] = False
+                    transp_saved += 1
+
+        if use_transp:
+            _alias_open(w1, idx)
         # V at the turn starts only (module docs of that name): a line open at the bound plays on, each further ply as the
         # bound's own, as the win-probability mode's; False: the loop of before.
         vts = pv is None and getattr(self, "v_turn_start", False)
@@ -5147,6 +5218,8 @@ class Lookahead:
                 self._pw_close(pv, g, w, c, lines, ply + 1)
             at_boundary += len(c)
             open_[lines[c]] = False
+            if use_transp:
+                _alias_open(w, lines)
             disc[lines] = disc[lines] * self.gamma
             cur = w
             idx = lines
@@ -5168,6 +5241,17 @@ class Lookahead:
             # The win-probability mode: the lines' values are their win probabilities (the returns and the critic's values
             # above are computed as before and not read); a line still open here, after the plies past the bound, has none.
             q_line = yield from self._pw_values(pv, g, idx[still], closed_win)
+            if use_transp and transp_saved:
+                aliased = np.flatnonzero(alias_of >= 0)
+                reps = alias_of[aliased].copy()
+                while True:
+                    nxt = alias_of[reps]
+                    m = nxt >= 0
+                    if not m.any():
+                        break
+                    reps[m] = nxt[m]
+                q_line[aliased] = q_line[reps]
+                self._pw_stats["combat_v/transposed"] = self._pw_stats.get("combat_v/transposed", 0.0) + float(len(aliased))
         if rec_cut is not None:  # (`line_record`: the set's rewards along each line and the lines the bound ended)
             self.line_record[g] = (ret.copy(), rec_cut)
         if self._took is not None:
@@ -7359,8 +7443,13 @@ class Lookahead:
         # one class of before.
         hard = self.combat_hard
         hard_env = None if hard is None else self.hard_rows(ring["scalars"][slot])
+        chs = (self.combat_hard_staged
+               if (hard is not None and self.horizon == "turn" and self.combat_v_net is not None) else None)
+        hk_first = min(int(chs["k1"]), hard["k"]) if chs is not None else (hard["k"] if hard is not None else K)
+        hk2 = (int(chs["k2"]) if chs is not None and int(chs.get("k2") or 0) > 0 else (hard["k"] if hard is not None else K))
+        hturns2 = (int(chs["turns2"]) if chs is not None and int(chs.get("turns2") or 0) > 0 else (hard["turns"] if hard is not None else self.horizon_turns))
         # the worlds seeded per env: K, or M with the adaptive expansion; by class the most of either's
-        W = max(K, M) if hard is None else max(K, M, hard["k"], hard["k_max"])
+        W = max(K, M) if hard is None else max(K, M, hard["k"], hard["k_max"], hk2)
         # The determinization stream is drawn for every env whatever the mask, so a run with the
         # mask off and one whose mask admits every row see the same seeds; world 0's seeds are the
         # one draw of before, world w's derive from them by a fixed stride (`WORLD_STRIDE`; the
@@ -7377,7 +7466,7 @@ class Lookahead:
             # An env any of whose K roots was refused (all of them are: the refusal is the state's).
             failed = envs[np.unique(np.asarray(failed_idx, dtype=np.int64) // K)] if len(failed_idx) else failed_idx
         else:  # each env its class's K worlds (the first K_e of its row), env-major as `_macro_setup` lays its roots out
-            k_env = np.where(hard_env[envs], hard["k"], K)
+            k_env = np.where(hard_env[envs], hk_first, K)
             flat = det[envs][np.arange(W)[None, :] < k_env[:, None]]
             ids, failed_idx = self.env.pool_roots(np.repeat(envs, k_env), flat, strict=False)
             owner = np.repeat(np.arange(len(envs)), k_env)
@@ -7420,7 +7509,7 @@ class Lookahead:
             n_reg_sets = len(sets)
             if len(hrd):
                 sets.append(self._lines_gen(ring, slot, roots, par[hrd], act[hrd], par_t[hrd_t], act_t[hrd_t], qfull, self.g_hard,
-                                            np.arange(hard["k"]), turns=hard["turns"], max_plies=hard["plies"], det=det))
+                                            np.arange(hk_first), turns=hard["turns"], max_plies=hard["plies"], det=det))
             times = [0.0] * len(sets)
             outs = yield from _interleave(sets, times, [0.0] * len(sets))
         elif self.horizon == "turn":
@@ -7440,15 +7529,15 @@ class Lookahead:
             err_lines = (np.concatenate([o["w1"]["err"] for o in outs]) if len(outs) > 1 else outs[0]["w1"]["err"]).reshape(k, K).astype(bool)
             err_opt = err_lines.all(1)
         else:  # by class: [k, W] with False past a root action's own worlds (the expansion's form), the all-errored test per class
-            lines = len(reg) * K + len(hrd) * hard["k"]
+            lines = len(reg) * K + len(hrd) * hk_first
             err_lines = np.zeros((k, W), dtype=bool)
             err_opt = np.zeros(k, dtype=bool)
             if len(reg):
                 e = np.concatenate([o["w1"]["err"] for o in outs[:n_reg_sets]]).reshape(len(reg), K).astype(bool)
                 err_lines[reg, :K], err_opt[reg] = e, e.all(1)
             if len(hrd):
-                e = outs[-1]["w1"]["err"].reshape(len(hrd), hard["k"]).astype(bool)
-                err_lines[hrd, :hard["k"]], err_opt[hrd] = e, e.all(1)
+                e = outs[-1]["w1"]["err"].reshape(len(hrd), hk_first).astype(bool)
+                err_lines[hrd, :hk_first], err_opt[hrd] = e, e.all(1)
         # The free-kill penalty at the roots (module docs): -P in the expanded root actions' q,
         # applied after the lines (below); the adaptive rule judges the actions with it.
         pen = None
@@ -7470,11 +7559,108 @@ class Lookahead:
                 q_np[reg, :K] = np.concatenate([o["q"] for o in outs[:n_reg_sets]]).reshape(len(reg), K)
                 classes["combat_regular"] = (reg, reg_t, K, M, self.combat_k_c, None, None, q_reg_t.view(len(reg), K), 0)
             if len(hrd):
-                q_np[hrd, :hard["k"]] = outs[-1]["q"].reshape(len(hrd), hard["k"])
-                classes["combat_hard"] = (hrd, hrd_t, hard["k"], hard["k_max"], hard["c"], hard["turns"], hard["plies"],
-                                          outs[-1]["q_t"].view(len(hrd), hard["k"]), self.g_hard)
+                q_np[hrd, :hk_first] = outs[-1]["q"].reshape(len(hrd), hk_first)
+                classes["combat_hard"] = (hrd, hrd_t, hk_first, hard["k_max"], hard["c"], hard["turns"], hard["plies"],
+                                          outs[-1]["q_t"].view(len(hrd), hk_first), self.g_hard)
             offset = None if pen is None else -self.fk_penalty * pen
-            n_w = np.where(hard_env[par], hard["k"], K).astype(np.int64)
+            n_w = np.where(hard_env[par], hk_first, K).astype(np.int64)
+            # Paired-world successive-elimination Stage 2 for `combat_hard` under `combat_v_net`:
+            # eliminates actions clearly dominated by the Stage-1 leader on the first `hk_first` paired worlds,
+            # then confirms only the surviving contenders on worlds `hk_first..hk2-1` (or `0..hk2-1` when `hturns2 != hard["turns"]`).
+            if chs is not None and len(hrd) > 0 and (hk2 > hk_first or hturns2 != hard["turns"]):
+                lg_all = self._root_logits(ml)[par[hrd], act[hrd]].astype(np.float64) if self.beta > 0 else np.zeros(len(hrd))
+                q1_hrd = q_np[hrd, :hk_first].astype(np.float64)
+                s1_hrd = q1_hrd + (lg_all[:, None] / float(self.beta) if self.beta > 0 else 0.0)
+                c_thr, margin, se_floor = float(chs["c"]), float(chs["margin"]), float(chs["se_floor"])
+                keep_hrd = np.zeros(len(hrd), dtype=bool)
+                staged_env_set: set[int] = set()
+                hrd_envs = np.unique(par[hrd])
+                for env_i in hrd_envs:
+                    loc_e = np.flatnonzero(par[hrd] == env_i)
+                    if len(loc_e) <= 1:
+                        continue
+                    with warnings.catch_warnings():
+                        warnings.simplefilter("ignore", RuntimeWarning)
+                        s_mean = np.nanmean(s1_hrd[loc_e], axis=1)
+                    s_rank = np.where(np.isfinite(s_mean), s_mean, -np.inf)
+                    best_loc = int(loc_e[int(np.argmax(s_rank))])
+                    chal = []
+                    for li in loc_e:
+                        li = int(li)
+                        if li == best_loc:
+                            continue
+                        d = s1_hrd[best_loc] - s1_hrd[li]
+                        ok = np.isfinite(d)
+                        n_ok = int(ok.sum())
+                        if n_ok < 2:
+                            chal.append(li)
+                            continue
+                        d_bar = float(d[ok].mean())
+                        se = max(float(d[ok].std(ddof=1)) / math.sqrt(n_ok), se_floor)
+                        if d_bar <= c_thr * se or d_bar <= margin:
+                            chal.append(li)
+                    if chal:
+                        keep_hrd[best_loc] = True
+                        keep_hrd[chal] = True
+                        staged_env_set.add(int(env_i))
+                kstats["combat_hard_staged/roots"] = float(len(hrd_envs))
+                kstats["combat_hard_staged/stage2_roots"] = float(len(staged_env_set))
+                kstats["combat_hard_staged/early_exit_roots"] = float(len(hrd_envs) - len(staged_env_set))
+                kstats["combat_hard_staged/total_actions"] = float(len(hrd))
+                kstats["combat_hard_staged/kept_actions"] = float(keep_hrd.sum())
+                if keep_hrd.any():
+                    sel_envs = np.asarray(sorted(staged_env_set), dtype=np.int64)
+                    if hk2 > hk_first:
+                        ids2, failed2 = self.env.pool_roots(
+                            np.repeat(sel_envs, hk2 - hk_first), det[sel_envs, hk_first:hk2].reshape(-1), strict=False
+                        )
+                        if self._async is not None:
+                            self._combat_slots.append(ids2)
+                        roots[sel_envs, hk_first:hk2] = ids2.reshape(-1, hk2 - hk_first)
+                        if len(failed2):
+                            bad_e = sel_envs[np.unique(np.asarray(failed2, dtype=np.int64) // (hk2 - hk_first))]
+                            keep_hrd &= ~np.isin(par[hrd], bad_e)
+                            for be in bad_e:
+                                staged_env_set.discard(int(be))
+                    if keep_hrd.any():
+                        loc = np.flatnonzero(keep_hrd)
+                        sel = hrd[loc]
+                        sel_t, loc_t = self._h2d(torch.long, sel, loc)
+                        same_turns = hturns2 == hard["turns"]
+                        w2_worlds = np.arange(hk_first, hk2) if same_turns else np.arange(0, hk2)
+                        t_s2 = time.perf_counter()
+                        out2 = yield from self._lines_gen(
+                            ring, slot, roots, par[sel], act[sel], par_t[sel_t], act_t[sel_t], qfull, self.g_hard,
+                            w2_worlds, write=False, turns=hturns2, max_plies=hard["plies"], det=det
+                        )
+                        secs2 = time.perf_counter() - t_s2
+                        for key in counts:
+                            counts[key] += out2[key]
+                        lines_s2 = len(sel) * len(w2_worlds)
+                        lines += lines_s2
+                        q2_t = out2["q_t"].view(len(sel), len(w2_worlds))
+                        err2 = out2["w1"]["err"].reshape(len(sel), len(w2_worlds)).astype(bool)
+                        if same_turns:
+                            q1_t = outs[-1]["q_t"].view(len(hrd), hk_first)
+                            q_comb = torch.cat([q1_t[loc_t], q2_t], 1).nanmean(1)
+                            qfull[par_t[sel_t], act_t[sel_t]] = q_comb
+                            q_np[sel, hk_first:hk2] = out2["q"].reshape(len(sel), len(w2_worlds))
+                            err_lines[sel, hk_first:hk2] = err2
+                            err_opt[sel] &= err2.all(1)
+                        else:
+                            qfull[par_t[sel_t], act_t[sel_t]] = q2_t.nanmean(1)
+                            q_np[sel, :hk2] = out2["q"].reshape(len(sel), len(w2_worlds))
+                            err_lines[sel, :hk2] = err2
+                            err_opt[sel] = err2.all(1)
+                        n_w[sel] = hk2
+                        cls2["combat_hard"] = (out2, secs2, lines_s2, len(staged_env_set))
+                        # Ensure actions eliminated in Stage 1 on a staged root cannot overtake Stage-2 confirmed contenders.
+                        pruned_loc = np.flatnonzero(~keep_hrd & np.isin(par[hrd], list(staged_env_set)))
+                        if len(pruned_loc):
+                            pruned_sel = hrd[pruned_loc]
+                            (ps_t,) = self._h2d(torch.long, pruned_sel)
+                            qfull[par_t[ps_t], act_t[ps_t]] = -1.0
+                kstats["combat_hard_staged/lines_saved"] = float(len(hrd) * hard["k"] - (len(hrd) * hk_first + (cls2["combat_hard"][2] if "combat_hard" in cls2 else 0)))
             expanded = np.zeros(k, dtype=bool)
             lg = None
             sets2, meta2 = [], []
@@ -7708,7 +7894,7 @@ class Lookahead:
                 outs_c = list(outs_c) + ([out2] if out2 is not None else [])
                 self.last.update({
                     f"{name}/roots": float(on.sum()), f"{name}/root_actions": float(len(idx)),
-                    f"{name}/lines": float(len(idx) * (hard["k"] if name == "combat_hard" else K) + lines2),
+                    f"{name}/lines": float(len(idx) * (hk_first if name == "combat_hard" else K) + lines2),
                     f"{name}/plies": float(sum(o["plies"] for o in outs_c)), f"{name}/at_boundary": float(sum(o["boundary"] for o in outs_c)),
                     f"{name}/forced_boundary": float(sum(o["forced"] for o in outs_c)), f"{name}/s": float(sum(secs) + secs2),
                     f"{name}/q_gain_sum": float(gain[on].sum()), f"{name}/agree_sum": float(agree[on].sum()),

@@ -462,7 +462,9 @@ def search_job(model: str, args) -> dict:
 
         root = gamedir.repo_root()
         out = {**full_job(root, args.search_torch_dir, args.search_recipe, args.search_device,
-                          threads=args.search_threads, dedup=args.search_dedup, amp=args.search_amp),
+                          threads=args.search_threads, dedup=args.search_dedup, amp=args.search_amp,
+                          combat_transposition=bool(args.search_combat_transposition),
+                          combat_staged=args.search_combat_staged),
                "search_seed": args.search_seed,
                "search_python": str(Path(args.search_python).absolute() if args.search_python else root / torch_python())}
         # The search plays its own torch checkpoint (pi3c10's): the shadow, the taker and the HUD read --model's export,
@@ -862,6 +864,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--search-threads", type=int, default=None, help="--search full: VecEnv Rust pool worker threads (default auto: min(8, cpu_count))")
     ap.add_argument("--search-dedup", type=int, choices=(0, 1, 2), default=2, help="--search full: exact Rust hash row dedup (0 off, 1 macro, 2 all; default 2)")
     ap.add_argument("--search-amp", choices=("fp32", "bf16"), default="fp32", help="--search full: precision (fp32 exact default, or bf16 opt-in on CUDA)")
+    ap.add_argument("--search-combat-transposition", type=int, choices=(0, 1), default=0, help="--search full: within-world combat transposition aliasing (0 off, 1 on; default 0)")
+    ap.add_argument("--search-combat-staged", choices=("off", "speed", "strength", "deep4"), default="off", help="--search full: paired-world staged combat_hard screening (default off)")
     ap.add_argument("--predict", action=argparse.BooleanOptionalAction, default=None,
                     help="the simulator's prediction of the run before the game starts, compared with the real run at "
                          "its end (default: off; it plays the whole run in the simulator first, and with the search it "

@@ -69,7 +69,8 @@ def torch_python() -> str:
 
 
 def full_job(root, torch_dir=None, recipe=None, device: str = "auto", threads: int | None = None,
-             dedup: int | None = None, amp: str | None = None, cpu_featurizer: bool | None = None) -> dict:
+             dedup: int | None = None, amp: str | None = None, cpu_featurizer: bool | None = None,
+             combat_transposition: bool | None = None, combat_staged: str | None = None) -> dict:
     """The job keys of ``--search full`` (`from_job` reads them): the policy's checkpoint, the recipe file and the three
     network paths, from ``torch_dir`` (default `TORCH_DIR` under ``root``) and ``recipe`` (default the directory's
     `RECIPE`). Raises ValueError naming whatever is missing and where it comes from."""
@@ -90,6 +91,10 @@ def full_job(root, torch_dir=None, recipe=None, device: str = "auto", threads: i
         out["search_amp"] = str(amp)
     if cpu_featurizer is not None:
         out["search_cpu_featurizer"] = bool(cpu_featurizer)
+    if combat_transposition is not None:
+        out["search_combat_transposition"] = bool(combat_transposition)
+    if combat_staged is not None:
+        out["search_combat_staged"] = str(combat_staged)
     return out
 
 
@@ -99,6 +104,8 @@ def from_job(job: dict, cfg: dict, log=None) -> "TorchPlayer":
                        seed=int(job.get("search_seed", 0) or 0), device=job.get("search_device") or "auto",
                        threads=job.get("search_threads"), dedup=job.get("search_dedup", 2),
                        amp=job.get("search_amp", "fp32"), cpu_featurizer=job.get("search_cpu_featurizer"),
+                       combat_transposition=bool(job.get("search_combat_transposition", False)),
+                       combat_hard_staged=job.get("search_combat_staged"),
                        log=log, trace=job.get("search_trace"))
 
 
@@ -169,7 +176,8 @@ class TorchPlayer:
 
     def __init__(self, ckpt: str, recipe: dict, cfg: dict, seed: int = 0, device: str = "auto", threads: int | None = None,
                  log=None, torch_threads: int | None = None, trace=None, dedup: int = 2, amp: str = "fp32",
-                 cpu_featurizer: bool | None = None):
+                 cpu_featurizer: bool | None = None, combat_transposition: bool = False,
+                 combat_hard_staged: dict | str | None = None):
         import os
         import torch
 
@@ -229,6 +237,8 @@ class TorchPlayer:
         # Default CPU featurizer on CUDA eager path: avoids GPU aten::nonzero and unique_rows stream syncs
         # with bit-for-bit identical outputs.
         la_kw["cpu_featurizer"] = (self.device.type == "cuda") if cpu_featurizer is None else bool(cpu_featurizer)
+        la_kw["combat_transposition"] = bool(combat_transposition)
+        la_kw["combat_hard_staged"] = combat_hard_staged
         self.la = Lookahead(self.env, self.agent, self.tables, self.device, pin=self.device.type == "cuda", **la_kw)
         if self.la.exit_snap is not None or self.la.charges is not None:
             raise ValueError("the combat exit term and the combat charges read trackers of every step of the episode, which "
