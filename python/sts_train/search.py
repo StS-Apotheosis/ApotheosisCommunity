@@ -2866,6 +2866,9 @@ class Lookahead:
         combat_exit_w_scale: float | None = None,
         v_rows: str = "all",
         w_rows: str = "all",
+        cpu_featurizer: bool = False,
+        combat_transposition: bool = False,
+        combat_hard_staged: dict | str | None = None,
     ):
         # The settings as given (every keyword; the expert search and the staged search's later stages are built from them:
         # `Expert`, `Staged`).
@@ -3382,7 +3385,7 @@ class Lookahead:
                 # (under the one pass per call on CUDA: its trunk and tower compiled, `wnet.load_wnet`'s ``compiled``: the same
                 # logits to float32 rounding, the class of the per-call pass itself; a pass per wave keeps the eager network of before)
                 net = wnet.cached(os.fspath(net), self.schema, self.device, env,
-                                  compiled=macro_w_net_pass == "call" and torch.device(self.device).type == "cuda")
+                                  compiled=macro_w_net_pass == "call" and wnet.can_compile(self.device))
             self.macro_w_net = net
             self._w_names = list(getattr(net, "tables", None) or self.names)
             if [t for t in self._w_names if t not in held]:
@@ -3567,11 +3570,27 @@ class Lookahead:
         mod = getattr(agent, "_orig_mod", agent)
         runner = getattr(mod, "static", None)
         first = list(runner.names) if runner is not None else []
+        # Fast eager host-side options (`sts_bridge.search_torch`): CPU featurizer on CUDA eager passes
+        # (eliminates GPU aten::nonzero / unique_rows syncs; bit-exact), within-world combat transposition
+        # aliasing, and paired-world staged elimination for `combat_hard`.
+        self.cpu_featurizer = bool(cpu_featurizer)
+        self.combat_transposition = bool(combat_transposition)
+        self.combat_hard_staged = self._parse_combat_hard_staged(combat_hard_staged)
+        if self.combat_hard_staged is not None:
+            self._needs_logits = True
+        self._all_hash_tables = (list(range(min(17, self.schema["hashes"].shape[0])))
+                                 if "hashes" in self.schema.obs_tables else [])
         # The env's derived tables (schema 1.23: `counts` and `hashes`) ride along the agent's tables into every
         # leaf pass's host batch when the runner reads a pass's sizes and groups from them (``--search-sizes env``;
-        # `graphs.StaticRunner.wants_env_sizes`); the pinned CUDA path alone takes host batches.
+        # `graphs.StaticRunner.wants_env_sizes`) OR when eager host-side row dedup (`dedup > 0`) or combat
+        # transposition aliasing uses `hashes`.
+        has_env_aux = all(n in self.schema.obs_tables for n in ("counts", "hashes"))
         aux = list(runner.aux_names) if runner is not None and self.pin and getattr(mod, "layout", "") == "jagged" \
             and runner.wants_env_sizes() and all(n in self.schema.obs_tables for n in runner.aux_names) else []
+        if not aux and (self.dedup > 0 or self.combat_transposition) and has_env_aux:
+            aux = ["counts", "hashes"]
+        self._dedup_table_idx = ([self.schema.obs_tables.index(n) for n in self.names if n in self.schema.obs_tables]
+                                 if has_env_aux else [])
         self._leaf_names = list(dict.fromkeys(self.names + aux))
         self._order = list(dict.fromkeys(first + aux + self.names + list(self.schema.obs_tables) + list(self.schema.ring_tables)))
         self._blocks: dict[int, _Block] = {}
@@ -3638,6 +3657,32 @@ class Lookahead:
             if self.macro_kinds is None:
                 raise ValueError("macro_staged stages the out-of-combat roots' search: kinds names no out-of-combat kind")
             self.staged = Staged(self, staged)
+
+    @staticmethod
+    def _parse_combat_hard_staged(spec: dict | str | None) -> dict | None:
+        """Paired-world successive-elimination staged screening for `combat_hard` under `combat_v_net`.
+        Presets:
+          - 'speed':    K1=12 -> SE-screen -> K2=52 (turns=3, c=2.0, margin=0.015)
+          - 'strength': K1=12 -> SE-screen -> K2=96 (turns=3, c=2.2, margin=0.015)
+          - 'deep4':    K1=12 -> SE-screen -> K2=52 (turns=4, c=2.0, margin=0.015)
+        """
+        if spec is None or spec is False or spec == "" or spec == "off":
+            return None
+        presets = {
+            "speed": {"k1": 12, "k2": 52, "turns2": 0, "c": 2.0, "margin": 0.015, "se_floor": 0.005},
+            "strength": {"k1": 12, "k2": 96, "turns2": 0, "c": 2.2, "margin": 0.015, "se_floor": 0.005},
+            "deep4": {"k1": 12, "k2": 52, "turns2": 4, "c": 2.0, "margin": 0.015, "se_floor": 0.005},
+        }
+        if isinstance(spec, str):
+            key = spec.strip().lower()
+            if key not in presets:
+                raise ValueError(f"combat_hard_staged must be one of {sorted(presets)} or a dict, not {spec!r}")
+            return dict(presets[key])
+        if isinstance(spec, dict):
+            base = dict(presets["speed"])
+            base.update(spec)
+            return base
+        raise ValueError(f"combat_hard_staged must be a preset name, dict, or None, not {spec!r}")
 
     def _combat_v_setup(self, v_net, w_net, rerolls, held: set, hard: dict | None, expert, macro_async: bool, macro_beta) -> None:
         """`__init__`'s part for the win-probability mode of the combat search (``combat_v_net``; module docs of that name):
@@ -3706,7 +3751,7 @@ class Lookahead:
             if isinstance(net, (str, os.PathLike)):
                 from . import wnet
 
-                return wnet.cached(os.fspath(net), self.schema, self.device, self.env, compiled=torch.device(self.device).type == "cuda")
+                return wnet.cached(os.fspath(net), self.schema, self.device, self.env, compiled=wnet.can_compile(self.device))
             return net
 
         self.combat_v_net, self.combat_w_net, self.combat_rerolls = load(v_net), load(w_net), int(n)
@@ -3735,7 +3780,8 @@ class Lookahead:
                 "expert": None, "macro_async": False, "macro_delta": 0.0, "macro_act_temp": None,
                 "macro_wp_log": False, "macro_wp_sink": None, "macro_wp_tables": None, "macro_wp_obs_base": 0,
                 "macro_ceiling": max(int(s["macro_ceiling"]), AHEAD_CEILING),
-                "combat_hard": None, "combat_exit": "w", "combat_charges": "", "exit_snapshots": None, "charges": None,
+                "combat_hard": None, "combat_hard_staged": None, "combat_transposition": False,
+                "combat_exit": "w", "combat_charges": "", "exit_snapshots": None, "charges": None,
                 "combat_exit_w_net": None, "combat_exit_w_scale": None})
         except ValueError as e:
             raise ValueError(f"{mode}: the rerolls' walker (a Lookahead of these settings under the one room close) refuses them: "
@@ -4063,6 +4109,17 @@ class Lookahead:
         # macro reward; a combat wave's leaf that left combat is weighed by c_w (`_resolve`).
         macro_wave = self.chains == "semi" and wave[0] == "macro"
         stack = getattr(self, "macro_stack", "macro") if macro_wave else None  # (None with the W tower: __init__)
+        # When separate W/V networks replace the policy's own values on every leaf of a wave (win-probability
+        # mode or macro_w_net without waypoint logging), a padded shared-stack policy only needs logits: skip
+        # unused w_tower, critic heads, and combat/macro routed batch splits.
+        mod = getattr(self.agent, "_orig_mod", self.agent)
+        policy_only = (
+            getattr(mod, "can_policy_only_padded", lambda: False)()
+            and ((not macro_wave and self.combat_v_net is not None)
+                 or (macro_wave and self.macro_w_net is not None and not self.macro_wp_log))
+        )
+        if policy_only:
+            stack = "policy_only"
         rule = self.macro_rule if macro_wave else self.rule
         ids, logits, v, masks = [], [], [], []
         spans = [(lo, min(k, lo + step)) for lo in range(0, k, step)]
@@ -4303,20 +4360,32 @@ class Lookahead:
         network's tables (``_cv_names``) into its own store (``_cv_store``: a combat line set's turn-boundary closes)."""
         store = (self._cv_store if combat_v else self._w_store).setdefault(g, {"n": 0, "tables": []})
         store["tables"].append({name: block[name][:k][rows] for name in (self._cv_names if combat_v else self._w_names)})  # (fancy indexing: copies)
+        if "hashes" in block and "counts" in block:
+            store.setdefault("hashes", []).append(block["hashes"][:k][rows])
+            store.setdefault("counts", []).append(block["counts"][:k][rows])
         base = store["n"]
         store["n"] = base + len(rows)
         return base
 
+    @staticmethod
+    def _cpu_feat_of(agent):
+        """Cached CPU copy of ``agent.featurizer`` (for eager CUDA passes with `cpu_featurizer=True`)."""
+        feat = getattr(agent, "_cpu_featurizer_cache", None)
+        if feat is None:
+            from copy import deepcopy
+
+            feat = deepcopy(agent.featurizer).to("cpu").eval()
+            agent._cpu_featurizer_cache = feat
+        return feat
+
     def _w_net_call(self, g: int = 0, combat_v: bool = False) -> np.ndarray:
         """``macro_w_net_pass="call"``: the W network's win logits of every row line set ``g`` stored (`_w_store_add`), in the
         order stored, float32 on the host, and the store emptied. The rows' identical copies are evaluated once
-        (`graphs.row_groups` over at most `W_NET_CALL_ROWS` rows at a time, its groups verified cell for cell: a block
-        whose check fails runs every row), the distinct rows in passes of at most `W_NET_ROWS`; ``_w_distinct`` counts the
-        rows run. It waits for the GPU once per block (the distinct count, which sizes the passes) and once for the logits.
+        (`sts_env._native.row_sizes` on the host when `hashes` are stored, else `graphs.row_groups` on the device),
+        the distinct rows in passes of at most `W_NET_ROWS`; ``_w_distinct`` counts the rows run.
         ``combat_v`` (the win-probability mode of the combat search): the same pass of the V network (``combat_v_net``) over
         its own store (``_cv_store``), ``_cv_distinct`` the rows run. ``_w_ran[g]`` (the W network's passes alone) is the
-        rows **this call** ran: line set ``g``'s own count, where ``_w_distinct`` sums every set's since its last reset (the
-        rerolls' walks of two combat line sets interleave on one helper `Lookahead`: `_reroll_gen`)."""
+        rows **this call** ran: line set ``g``'s own count, where ``_w_distinct`` sums every set's since its last reset."""
         from .encoding.graphs import group_index, row_groups
 
         store = (self._cv_store if combat_v else self._w_store).pop(g, None)
@@ -4325,28 +4394,72 @@ class Lookahead:
         net, what = (self.combat_v_net, "combat_v_net") if combat_v else (self.macro_w_net, "macro_w_net")
         parts, names = store["tables"], self._cv_names if combat_v else self._w_names
         tabs = {name: parts[0][name] if len(parts) == 1 else np.concatenate([p[name] for p in parts]) for name in names}
+        has_host_dedup = ("hashes" in store and "counts" in store and "scalars" in tabs
+                          and all(n in self.schema.obs_tables for n in names))
+        h_all = (store["hashes"][0] if len(store["hashes"]) == 1 else np.concatenate(store["hashes"])) if has_host_dedup else None
+        c_all = (store["counts"][0] if len(store["counts"]) == 1 else np.concatenate(store["counts"])) if has_host_dedup else None
+        t_idx = [self.schema.obs_tables.index(n) for n in names] if has_host_dedup else None
+        from .wnet import WNet
+        use_cpu_feat = self.cpu_featurizer and isinstance(net, WNet) and torch.device(self.device).type != "cpu"
+        w_feat_cpu = self._cpu_feat_of(net.agent) if use_cpu_feat else None
         out, ran = [], 0
         with torch.no_grad():
             for lo in range(0, store["n"], W_NET_CALL_ROWS):
-                obs = {}
-                for name in names:
-                    t = torch.from_numpy(np.ascontiguousarray(tabs[name][lo:lo + W_NET_CALL_ROWS]))
-                    obs[name] = (t.pin_memory() if self.pin else t).to(self.device, non_blocking=self.pin)
-                B = obs[names[0]].shape[0]
-                rep, is_rep, n, ok = row_groups(obs, names)
-                n, ok = torch.stack([n, ok.to(torch.long)]).tolist()  # (a wait: the distinct count sizes the passes)
+                hi = min(store["n"], lo + W_NET_CALL_ROWS)
+                B = hi - lo
                 inv = None
-                if ok and n < B:
-                    sel, inv = group_index(rep, is_rep, n)
-                    obs = {name: x.index_select(0, sel) for name, x in obs.items()}
-                run = n if inv is not None else B
+                if has_host_dedup and B > 1:
+                    from sts_env._native import row_sizes
+
+                    rs = row_sizes(
+                        np.ascontiguousarray(c_all[lo:hi]),
+                        np.ascontiguousarray(h_all[lo:hi]),
+                        np.ascontiguousarray(tabs["scalars"][lo:hi]),
+                        [], t_idx, [], 0, [], 0, 1, False, True, 0,
+                    )
+                    n = int(rs["distinct"])
+                    if bool(rs["ok"]) and n < B:
+                        sel_np = rs["order"][:n]
+                        inv = torch.from_numpy(rs["inv"]).to(self.device, non_blocking=self.pin)
+                        sub_tabs = {name: np.ascontiguousarray(tabs[name][lo:hi][sel_np]) for name in names}
+                    else:
+                        sub_tabs = {name: np.ascontiguousarray(tabs[name][lo:hi]) for name in names}
+                    run = n if inv is not None else B
+                    obs_src = {name: torch.from_numpy(sub_tabs[name]) for name in names}
+                    if not use_cpu_feat:
+                        obs_src = {name: (t.pin_memory() if self.pin else t).to(self.device, non_blocking=self.pin)
+                                   for name, t in obs_src.items()}
+                else:
+                    obs_src = {}
+                    for name in names:
+                        t = torch.from_numpy(np.ascontiguousarray(tabs[name][lo:hi]))
+                        obs_src[name] = (t.pin_memory() if self.pin else t).to(self.device, non_blocking=self.pin)
+                    rep, is_rep, n, ok = row_groups(obs_src, names)
+                    n, ok = torch.stack([n, ok.to(torch.long)]).tolist()
+                    if ok and n < B:
+                        sel, inv = group_index(rep, is_rep, n)
+                        obs_src = {name: x.index_select(0, sel) for name, x in obs_src.items()}
+                    run = n if inv is not None else B
+                    if use_cpu_feat:
+                        obs_src = {name: x.cpu() for name, x in obs_src.items()}
                 ran += run
                 if combat_v:
                     self._cv_distinct += run
                 else:
                     self._w_distinct += run
-                z = [net({name: x[a:a + W_NET_ROWS] for name, x in obs.items()}).float().reshape(-1)
-                     for a in range(0, run, W_NET_ROWS)]
+                old_w_amp = getattr(net.agent, "amp", False) if isinstance(net, WNet) else None
+                if old_w_amp is not None and self.amp_leaf:
+                    net.agent.amp = True
+                try:
+                    if use_cpu_feat:
+                        z = [net({name: x[a:a + W_NET_ROWS] for name, x in obs_src.items()}, feat=w_feat_cpu).float().reshape(-1)
+                             for a in range(0, run, W_NET_ROWS)]
+                    else:
+                        z = [net({name: x[a:a + W_NET_ROWS] for name, x in obs_src.items()}).float().reshape(-1)
+                             for a in range(0, run, W_NET_ROWS)]
+                finally:
+                    if old_w_amp is not None:
+                        net.agent.amp = old_w_amp
                 z = z[0] if len(z) == 1 else torch.cat(z)
                 if z.shape[0] != run:
                     raise RuntimeError(f"{what} returned {tuple(z.shape)} logits for {run} rows: it must give one per row")
@@ -4816,9 +4929,65 @@ class Lookahead:
                     return runner.from_host(host, rows, stack)
                 finally:
                     mod.amp = old
+            # Fast eager/padded host path: deduplicate rows on CPU using the env's Rust `hashes` table
+            # (`sts_env._native.row_sizes`: zero GPU sync, zero duplicate H2D/featurizer work) and run
+            # policy-only passes with optional CPU featurizer when separate W/V nets replace leaf values.
+            B = int(host["mask"].shape[0])
+            policy_only = stack == "policy_only"
+            use_host_dedup = (rows == "dedup" and B >= DEDUP_MIN_ROWS and "hashes" in host and "counts" in host
+                              and "scalars" in host and len(self._dedup_table_idx) == len(self.names)
+                              and self.prof is None)
+            inv_dev = None
+            sel_cpu = None
+            if use_host_dedup:
+                from sts_env._native import row_sizes
+
+                rs = row_sizes(
+                    np.ascontiguousarray(host["counts"].numpy()),
+                    np.ascontiguousarray(host["hashes"].numpy()),
+                    np.ascontiguousarray(host["scalars"].numpy()),
+                    [], self._dedup_table_idx, [], 0, [], 0, 1, False, True, 0,
+                )
+                n_dist = int(rs["distinct"])
+                if bool(rs["ok"]) and n_dist < B:
+                    sel_cpu = torch.from_numpy(rs["order"][:n_dist])
+                    inv_dev = torch.from_numpy(rs["inv"]).to(self.device, non_blocking=self.pin)
+
+            if policy_only and self.prof is None:
+                mask_dev = host["mask"].to(self.device, non_blocking=self.pin)
+                use_cpu_feat = self.cpu_featurizer and torch.device(self.device).type != "cpu"
+                if use_cpu_feat:
+                    obs_in = ({name: host[name].index_select(0, sel_cpu) for name in self.names}
+                              if sel_cpu is not None else {name: host[name] for name in self.names})
+                    feat_cpu = self._cpu_feat_of(mod)
+                else:
+                    obs_in = ({name: host[name].index_select(0, sel_cpu).to(self.device, non_blocking=self.pin) for name in self.names}
+                              if sel_cpu is not None else {name: host[name].to(self.device, non_blocking=self.pin) for name in self.names})
+                    feat_cpu = None
+                old_amp = getattr(mod, "amp", False)
+                if self.amp_leaf and hasattr(mod, "amp"):
+                    mod.amp = True
+                try:
+                    logits = mod.policy_logits_padded(obs_in, feat=feat_cpu)
+                finally:
+                    if hasattr(mod, "amp"):
+                        mod.amp = old_amp
+                if inv_dev is not None:
+                    logits = logits.index_select(0, inv_dev)
+                v = logits.new_zeros(B, dtype=torch.float32)
+                return logits, v, mask_dev
+
+            if policy_only:
+                stack = "combat"
+            if inv_dev is not None:
+                mask_dev = host["mask"].to(self.device, non_blocking=self.pin)
+                obs_u = {name: host[name].index_select(0, sel_cpu).to(self.device, non_blocking=self.pin) for name in self.names}
+                logits, v = self._leaf_forward(obs_u, stack)
+                return logits.index_select(0, inv_dev), v.index_select(0, inv_dev), mask_dev
+
             # The agent's tables alone: the env's derived tables (`_leaf_names`) are the runner's host path's.
             obs = {name: t.to(self.device, non_blocking=self.pin) for name, t in host.items() if name in self.names}
-            if rows is None and self.prof is None:
+            if (rows is None or use_host_dedup) and self.prof is None:
                 logits, v = self._leaf_forward(obs, stack)
                 return logits, v, obs["mask"]
             return self._leaf_forward_rows(obs, rows, stack)
@@ -4950,6 +5119,40 @@ class Lookahead:
         if self.combat_v_net is not None:
             pv = self._pw_begin(g, par, act, root_turn, root_ids, root_det, P + COMBAT_V_EXTRA_PLIES)
             self._pw_close(pv, g, w1, np.flatnonzero(~open_), np.arange(len(par)), 0)
+        # Within-world combat transposition aliasing: two open lines from the SAME determinized root slot (`root_ids`)
+        # that reach identical public observations (`hashes` across all 17 tables) AND identical hidden world digest
+        # (`pool_world_sig[:, 0]`, covering all 13 RNG streams + draw pile order + pools) are aliased to the first line,
+        # stopping the duplicate immediately and copying the representative's final win probability at line close.
+        use_transp = (self.combat_transposition and pv is not None and root_ids is not None
+                      and bool(self._all_hash_tables) and bool(getattr(self.env, "world_sig_fields", None)))
+        alias_of = np.full(len(par), -1, dtype=np.int64) if use_transp else None
+        transp_saved = 0
+
+        def _alias_open(wave_d: dict, line_ids: np.ndarray) -> None:
+            nonlocal transp_saved
+            open_rows = np.flatnonzero(open_[line_ids])
+            if len(open_rows) < 2:
+                return
+            from .encoding.envsizes import row_keys
+
+            blk_h = self._blocks[g].np["hashes"][open_rows]
+            h_obs = row_keys(blk_h, self._all_hash_tables)
+            wsig = self.env.pool_world_sig(wave_d["ids"][open_rows])[:, 0]
+            rids = root_ids[line_ids[open_rows]]
+            seen_t: dict[tuple[int, int, int], int] = {}
+            for i in range(len(open_rows)):
+                key = (int(rids[i]), int(h_obs[i]), int(wsig[i]))
+                li = int(line_ids[open_rows[i]])
+                rep = seen_t.get(key)
+                if rep is None:
+                    seen_t[key] = li
+                else:
+                    alias_of[li] = rep
+                    open_[li] = False
+                    transp_saved += 1
+
+        if use_transp:
+            _alias_open(w1, idx)
         # V at the turn starts only (module docs of that name): a line open at the bound plays on, each further ply as the
         # bound's own, as the win-probability mode's; False: the loop of before.
         vts = pv is None and getattr(self, "v_turn_start", False)
@@ -5015,6 +5218,8 @@ class Lookahead:
                 self._pw_close(pv, g, w, c, lines, ply + 1)
             at_boundary += len(c)
             open_[lines[c]] = False
+            if use_transp:
+                _alias_open(w, lines)
             disc[lines] = disc[lines] * self.gamma
             cur = w
             idx = lines
@@ -5036,6 +5241,17 @@ class Lookahead:
             # The win-probability mode: the lines' values are their win probabilities (the returns and the critic's values
             # above are computed as before and not read); a line still open here, after the plies past the bound, has none.
             q_line = yield from self._pw_values(pv, g, idx[still], closed_win)
+            if use_transp and transp_saved:
+                aliased = np.flatnonzero(alias_of >= 0)
+                reps = alias_of[aliased].copy()
+                while True:
+                    nxt = alias_of[reps]
+                    m = nxt >= 0
+                    if not m.any():
+                        break
+                    reps[m] = nxt[m]
+                q_line[aliased] = q_line[reps]
+                self._pw_stats["combat_v/transposed"] = self._pw_stats.get("combat_v/transposed", 0.0) + float(len(aliased))
         if rec_cut is not None:  # (`line_record`: the set's rewards along each line and the lines the bound ended)
             self.line_record[g] = (ret.copy(), rec_cut)
         if self._took is not None:
@@ -7227,8 +7443,13 @@ class Lookahead:
         # one class of before.
         hard = self.combat_hard
         hard_env = None if hard is None else self.hard_rows(ring["scalars"][slot])
+        chs = (self.combat_hard_staged
+               if (hard is not None and self.horizon == "turn" and self.combat_v_net is not None) else None)
+        hk_first = min(int(chs["k1"]), hard["k"]) if chs is not None else (hard["k"] if hard is not None else K)
+        hk2 = (int(chs["k2"]) if chs is not None and int(chs.get("k2") or 0) > 0 else (hard["k"] if hard is not None else K))
+        hturns2 = (int(chs["turns2"]) if chs is not None and int(chs.get("turns2") or 0) > 0 else (hard["turns"] if hard is not None else self.horizon_turns))
         # the worlds seeded per env: K, or M with the adaptive expansion; by class the most of either's
-        W = max(K, M) if hard is None else max(K, M, hard["k"], hard["k_max"])
+        W = max(K, M) if hard is None else max(K, M, hard["k"], hard["k_max"], hk2)
         # The determinization stream is drawn for every env whatever the mask, so a run with the
         # mask off and one whose mask admits every row see the same seeds; world 0's seeds are the
         # one draw of before, world w's derive from them by a fixed stride (`WORLD_STRIDE`; the
@@ -7245,7 +7466,7 @@ class Lookahead:
             # An env any of whose K roots was refused (all of them are: the refusal is the state's).
             failed = envs[np.unique(np.asarray(failed_idx, dtype=np.int64) // K)] if len(failed_idx) else failed_idx
         else:  # each env its class's K worlds (the first K_e of its row), env-major as `_macro_setup` lays its roots out
-            k_env = np.where(hard_env[envs], hard["k"], K)
+            k_env = np.where(hard_env[envs], hk_first, K)
             flat = det[envs][np.arange(W)[None, :] < k_env[:, None]]
             ids, failed_idx = self.env.pool_roots(np.repeat(envs, k_env), flat, strict=False)
             owner = np.repeat(np.arange(len(envs)), k_env)
@@ -7288,7 +7509,7 @@ class Lookahead:
             n_reg_sets = len(sets)
             if len(hrd):
                 sets.append(self._lines_gen(ring, slot, roots, par[hrd], act[hrd], par_t[hrd_t], act_t[hrd_t], qfull, self.g_hard,
-                                            np.arange(hard["k"]), turns=hard["turns"], max_plies=hard["plies"], det=det))
+                                            np.arange(hk_first), turns=hard["turns"], max_plies=hard["plies"], det=det))
             times = [0.0] * len(sets)
             outs = yield from _interleave(sets, times, [0.0] * len(sets))
         elif self.horizon == "turn":
@@ -7308,15 +7529,15 @@ class Lookahead:
             err_lines = (np.concatenate([o["w1"]["err"] for o in outs]) if len(outs) > 1 else outs[0]["w1"]["err"]).reshape(k, K).astype(bool)
             err_opt = err_lines.all(1)
         else:  # by class: [k, W] with False past a root action's own worlds (the expansion's form), the all-errored test per class
-            lines = len(reg) * K + len(hrd) * hard["k"]
+            lines = len(reg) * K + len(hrd) * hk_first
             err_lines = np.zeros((k, W), dtype=bool)
             err_opt = np.zeros(k, dtype=bool)
             if len(reg):
                 e = np.concatenate([o["w1"]["err"] for o in outs[:n_reg_sets]]).reshape(len(reg), K).astype(bool)
                 err_lines[reg, :K], err_opt[reg] = e, e.all(1)
             if len(hrd):
-                e = outs[-1]["w1"]["err"].reshape(len(hrd), hard["k"]).astype(bool)
-                err_lines[hrd, :hard["k"]], err_opt[hrd] = e, e.all(1)
+                e = outs[-1]["w1"]["err"].reshape(len(hrd), hk_first).astype(bool)
+                err_lines[hrd, :hk_first], err_opt[hrd] = e, e.all(1)
         # The free-kill penalty at the roots (module docs): -P in the expanded root actions' q,
         # applied after the lines (below); the adaptive rule judges the actions with it.
         pen = None
@@ -7338,11 +7559,108 @@ class Lookahead:
                 q_np[reg, :K] = np.concatenate([o["q"] for o in outs[:n_reg_sets]]).reshape(len(reg), K)
                 classes["combat_regular"] = (reg, reg_t, K, M, self.combat_k_c, None, None, q_reg_t.view(len(reg), K), 0)
             if len(hrd):
-                q_np[hrd, :hard["k"]] = outs[-1]["q"].reshape(len(hrd), hard["k"])
-                classes["combat_hard"] = (hrd, hrd_t, hard["k"], hard["k_max"], hard["c"], hard["turns"], hard["plies"],
-                                          outs[-1]["q_t"].view(len(hrd), hard["k"]), self.g_hard)
+                q_np[hrd, :hk_first] = outs[-1]["q"].reshape(len(hrd), hk_first)
+                classes["combat_hard"] = (hrd, hrd_t, hk_first, hard["k_max"], hard["c"], hard["turns"], hard["plies"],
+                                          outs[-1]["q_t"].view(len(hrd), hk_first), self.g_hard)
             offset = None if pen is None else -self.fk_penalty * pen
-            n_w = np.where(hard_env[par], hard["k"], K).astype(np.int64)
+            n_w = np.where(hard_env[par], hk_first, K).astype(np.int64)
+            # Paired-world successive-elimination Stage 2 for `combat_hard` under `combat_v_net`:
+            # eliminates actions clearly dominated by the Stage-1 leader on the first `hk_first` paired worlds,
+            # then confirms only the surviving contenders on worlds `hk_first..hk2-1` (or `0..hk2-1` when `hturns2 != hard["turns"]`).
+            if chs is not None and len(hrd) > 0 and (hk2 > hk_first or hturns2 != hard["turns"]):
+                lg_all = self._root_logits(ml)[par[hrd], act[hrd]].astype(np.float64) if self.beta > 0 else np.zeros(len(hrd))
+                q1_hrd = q_np[hrd, :hk_first].astype(np.float64)
+                s1_hrd = q1_hrd + (lg_all[:, None] / float(self.beta) if self.beta > 0 else 0.0)
+                c_thr, margin, se_floor = float(chs["c"]), float(chs["margin"]), float(chs["se_floor"])
+                keep_hrd = np.zeros(len(hrd), dtype=bool)
+                staged_env_set: set[int] = set()
+                hrd_envs = np.unique(par[hrd])
+                for env_i in hrd_envs:
+                    loc_e = np.flatnonzero(par[hrd] == env_i)
+                    if len(loc_e) <= 1:
+                        continue
+                    with warnings.catch_warnings():
+                        warnings.simplefilter("ignore", RuntimeWarning)
+                        s_mean = np.nanmean(s1_hrd[loc_e], axis=1)
+                    s_rank = np.where(np.isfinite(s_mean), s_mean, -np.inf)
+                    best_loc = int(loc_e[int(np.argmax(s_rank))])
+                    chal = []
+                    for li in loc_e:
+                        li = int(li)
+                        if li == best_loc:
+                            continue
+                        d = s1_hrd[best_loc] - s1_hrd[li]
+                        ok = np.isfinite(d)
+                        n_ok = int(ok.sum())
+                        if n_ok < 2:
+                            chal.append(li)
+                            continue
+                        d_bar = float(d[ok].mean())
+                        se = max(float(d[ok].std(ddof=1)) / math.sqrt(n_ok), se_floor)
+                        if d_bar <= c_thr * se or d_bar <= margin:
+                            chal.append(li)
+                    if chal:
+                        keep_hrd[best_loc] = True
+                        keep_hrd[chal] = True
+                        staged_env_set.add(int(env_i))
+                kstats["combat_hard_staged/roots"] = float(len(hrd_envs))
+                kstats["combat_hard_staged/stage2_roots"] = float(len(staged_env_set))
+                kstats["combat_hard_staged/early_exit_roots"] = float(len(hrd_envs) - len(staged_env_set))
+                kstats["combat_hard_staged/total_actions"] = float(len(hrd))
+                kstats["combat_hard_staged/kept_actions"] = float(keep_hrd.sum())
+                if keep_hrd.any():
+                    sel_envs = np.asarray(sorted(staged_env_set), dtype=np.int64)
+                    if hk2 > hk_first:
+                        ids2, failed2 = self.env.pool_roots(
+                            np.repeat(sel_envs, hk2 - hk_first), det[sel_envs, hk_first:hk2].reshape(-1), strict=False
+                        )
+                        if self._async is not None:
+                            self._combat_slots.append(ids2)
+                        roots[sel_envs, hk_first:hk2] = ids2.reshape(-1, hk2 - hk_first)
+                        if len(failed2):
+                            bad_e = sel_envs[np.unique(np.asarray(failed2, dtype=np.int64) // (hk2 - hk_first))]
+                            keep_hrd &= ~np.isin(par[hrd], bad_e)
+                            for be in bad_e:
+                                staged_env_set.discard(int(be))
+                    if keep_hrd.any():
+                        loc = np.flatnonzero(keep_hrd)
+                        sel = hrd[loc]
+                        sel_t, loc_t = self._h2d(torch.long, sel, loc)
+                        same_turns = hturns2 == hard["turns"]
+                        w2_worlds = np.arange(hk_first, hk2) if same_turns else np.arange(0, hk2)
+                        t_s2 = time.perf_counter()
+                        out2 = yield from self._lines_gen(
+                            ring, slot, roots, par[sel], act[sel], par_t[sel_t], act_t[sel_t], qfull, self.g_hard,
+                            w2_worlds, write=False, turns=hturns2, max_plies=hard["plies"], det=det
+                        )
+                        secs2 = time.perf_counter() - t_s2
+                        for key in counts:
+                            counts[key] += out2[key]
+                        lines_s2 = len(sel) * len(w2_worlds)
+                        lines += lines_s2
+                        q2_t = out2["q_t"].view(len(sel), len(w2_worlds))
+                        err2 = out2["w1"]["err"].reshape(len(sel), len(w2_worlds)).astype(bool)
+                        if same_turns:
+                            q1_t = outs[-1]["q_t"].view(len(hrd), hk_first)
+                            q_comb = torch.cat([q1_t[loc_t], q2_t], 1).nanmean(1)
+                            qfull[par_t[sel_t], act_t[sel_t]] = q_comb
+                            q_np[sel, hk_first:hk2] = out2["q"].reshape(len(sel), len(w2_worlds))
+                            err_lines[sel, hk_first:hk2] = err2
+                            err_opt[sel] &= err2.all(1)
+                        else:
+                            qfull[par_t[sel_t], act_t[sel_t]] = q2_t.nanmean(1)
+                            q_np[sel, :hk2] = out2["q"].reshape(len(sel), len(w2_worlds))
+                            err_lines[sel, :hk2] = err2
+                            err_opt[sel] = err2.all(1)
+                        n_w[sel] = hk2
+                        cls2["combat_hard"] = (out2, secs2, lines_s2, len(staged_env_set))
+                        # Ensure actions eliminated in Stage 1 on a staged root cannot overtake Stage-2 confirmed contenders.
+                        pruned_loc = np.flatnonzero(~keep_hrd & np.isin(par[hrd], list(staged_env_set)))
+                        if len(pruned_loc):
+                            pruned_sel = hrd[pruned_loc]
+                            (ps_t,) = self._h2d(torch.long, pruned_sel)
+                            qfull[par_t[ps_t], act_t[ps_t]] = -1.0
+                kstats["combat_hard_staged/lines_saved"] = float(len(hrd) * hard["k"] - (len(hrd) * hk_first + (cls2["combat_hard"][2] if "combat_hard" in cls2 else 0)))
             expanded = np.zeros(k, dtype=bool)
             lg = None
             sets2, meta2 = [], []
@@ -7576,7 +7894,7 @@ class Lookahead:
                 outs_c = list(outs_c) + ([out2] if out2 is not None else [])
                 self.last.update({
                     f"{name}/roots": float(on.sum()), f"{name}/root_actions": float(len(idx)),
-                    f"{name}/lines": float(len(idx) * (hard["k"] if name == "combat_hard" else K) + lines2),
+                    f"{name}/lines": float(len(idx) * (hk_first if name == "combat_hard" else K) + lines2),
                     f"{name}/plies": float(sum(o["plies"] for o in outs_c)), f"{name}/at_boundary": float(sum(o["boundary"] for o in outs_c)),
                     f"{name}/forced_boundary": float(sum(o["forced"] for o in outs_c)), f"{name}/s": float(sum(secs) + secs2),
                     f"{name}/q_gain_sum": float(gain[on].sum()), f"{name}/agree_sum": float(agree[on].sum()),
