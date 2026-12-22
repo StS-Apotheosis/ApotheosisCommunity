@@ -1,5 +1,9 @@
 # Apotheosis Community
 
+Update (2026-12-22): The main contributor(s) to this community repo is currently busy, and this repository may not see updates for a while. Please use the [official repo](https://github.com/StS-Apotheosis/Apotheosis), which sees regular updates to the engine, mod, and models. 
+
+If there is strong demand to revive this repository, please let me know. Until that time, this repo will be archived.
+
 Note from the original author:
 
 This is a community-maintained fork of [Apotheosis](https://github.com/StS-Apotheosis/Apotheosis).
