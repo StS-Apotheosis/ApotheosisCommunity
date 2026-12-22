@@ -3382,7 +3382,7 @@ class Lookahead:
                 # (under the one pass per call on CUDA: its trunk and tower compiled, `wnet.load_wnet`'s ``compiled``: the same
                 # logits to float32 rounding, the class of the per-call pass itself; a pass per wave keeps the eager network of before)
                 net = wnet.cached(os.fspath(net), self.schema, self.device, env,
-                                  compiled=macro_w_net_pass == "call" and torch.device(self.device).type == "cuda")
+                                  compiled=macro_w_net_pass == "call" and wnet.can_compile(self.device))
             self.macro_w_net = net
             self._w_names = list(getattr(net, "tables", None) or self.names)
             if [t for t in self._w_names if t not in held]:
@@ -3706,7 +3706,7 @@ class Lookahead:
             if isinstance(net, (str, os.PathLike)):
                 from . import wnet
 
-                return wnet.cached(os.fspath(net), self.schema, self.device, self.env, compiled=torch.device(self.device).type == "cuda")
+                return wnet.cached(os.fspath(net), self.schema, self.device, self.env, compiled=wnet.can_compile(self.device))
             return net
 
         self.combat_v_net, self.combat_w_net, self.combat_rerolls = load(v_net), load(w_net), int(n)
